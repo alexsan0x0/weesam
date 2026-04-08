@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explore Map - Dalili</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .map-page { display: flex; height: calc(100vh - 70px); margin-top: 70px; }
+        .map-sidebar { width: 360px; background: #fff; overflow-y: auto; padding: 20px; border-right: 1px solid #eee; }
+        .map-main { flex: 1; position: relative; background: #e8e8e8; display: flex; align-items: center; justify-content: center; }
+        .map-placeholder { text-align: center; color: #888; }
+        .map-placeholder i { font-size: 5rem; margin-bottom: 20px; color: var(--primary); opacity: 0.5; }
+        .map-placeholder h3 { font-size: 1.5rem; margin-bottom: 10px; color: #555; }
+        .search-box { position: relative; margin-bottom: 20px; }
+        .search-box input { width: 100%; padding: 12px 16px 12px 40px; border: 2px solid #eee; border-radius: 12px; font-size: 0.95rem; }
+        .search-box i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #aaa; }
+        .filter-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+        .filter-tab { padding: 6px 14px; border-radius: 20px; background: #f0f0f0; cursor: pointer; font-size: 0.85rem; border: none; transition: all 0.3s; }
+        .filter-tab.active, .filter-tab:hover { background: var(--primary); color: #fff; }
+        .sidebar-place { display: flex; gap: 12px; padding: 12px; border-radius: 12px; cursor: pointer; transition: background 0.3s; margin-bottom: 8px; }
+        .sidebar-place:hover { background: #f5f5f5; }
+        .sidebar-place img { width: 70px; height: 70px; border-radius: 10px; object-fit: cover; }
+        .sidebar-place-info h4 { font-size: 0.95rem; margin-bottom: 4px; }
+        .sidebar-place-info p { font-size: 0.8rem; color: #888; }
+        .sidebar-place-info .category-badge { font-size: 0.7rem; padding: 2px 8px; border-radius: 10px; background: #E8F5E9; color: #2E7D32; }
+        @media (max-width: 768px) { .map-page { flex-direction: column; } .map-sidebar { width: 100%; height: 50%; } .map-main { height: 50%; } }
+    </style>
+</head>
+<body>
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-logo"><i class="fas fa-compass"></i><span>Dalili</span></a>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="map.html" class="active">Explore Map</a></li>
+                <li><a href="timeline.html">Timeline</a></li>
+                <li><a href="about.html">About</a></li>
+                <li><a href="favorites.html">Favorites</a></li>
+                <li><a href="login.html" class="btn-login">Login</a></li>
+            </ul>
+            <a href="#" class="btn-lang"><i class="fas fa-globe"></i><span>عربي</span></a>
+            <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <div class="map-page">
+        <div class="map-sidebar">
+            <h3 style="margin-bottom: 15px;"><i class="fas fa-compass" style="color: var(--primary);"></i> Explore Jordan</h3>
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="Search destinations...">
+            </div>
+            <div class="filter-tabs">
+                <button class="filter-tab active">All</button>
+                <button class="filter-tab">Historical</button>
+                <button class="filter-tab">Nature</button>
+                <button class="filter-tab">Adventure</button>
+                <button class="filter-tab">Religious</button>
+            </div>
+
+            <div class="sidebar-place">
+                <img src="https://images.unsplash.com/photo-1575650693902-8ead804c0732?w=100&q=80" alt="Petra">
+                <div class="sidebar-place-info">
+                    <h4>Petra</h4>
+                    <span class="category-badge">Historical</span>
+                    <p><i class="fas fa-map-marker-alt"></i> Wadi Musa</p>
+                </div>
+            </div>
+            <div class="sidebar-place">
+                <img src="https://images.unsplash.com/photo-1547234935-80c7145ec969?w=100&q=80" alt="Wadi Rum">
+                <div class="sidebar-place-info">
+                    <h4>Wadi Rum</h4>
+                    <span class="category-badge">Adventure</span>
+                    <p><i class="fas fa-map-marker-alt"></i> Aqaba Governorate</p>
+                </div>
+            </div>
+            <div class="sidebar-place">
+                <img src="https://images.unsplash.com/photo-1635686900258-b85e14a988d0?w=100&q=80" alt="Dead Sea">
+                <div class="sidebar-place-info">
+                    <h4>Dead Sea</h4>
+                    <span class="category-badge">Nature</span>
+                    <p><i class="fas fa-map-marker-alt"></i> Dead Sea Region</p>
+                </div>
+            </div>
+            <div class="sidebar-place">
+                <img src="https://images.unsplash.com/photo-1563656157432-67560011e209?w=100&q=80" alt="Jerash">
+                <div class="sidebar-place-info">
+                    <h4>Jerash</h4>
+                    <span class="category-badge">Historical</span>
+                    <p><i class="fas fa-map-marker-alt"></i> Jerash</p>
+                </div>
+            </div>
+            <div class="sidebar-place">
+                <img src="https://images.unsplash.com/photo-1580834341580-8c17a3a630ca?w=100&q=80" alt="Amman Citadel">
+                <div class="sidebar-place-info">
+                    <h4>Amman Citadel</h4>
+                    <span class="category-badge">Historical</span>
+                    <p><i class="fas fa-map-marker-alt"></i> Amman</p>
+                </div>
+            </div>
+            <div class="sidebar-place">
+                <img src="https://images.unsplash.com/photo-1553856622-d1b352e24a45?w=100&q=80" alt="Ajloun Castle">
+                <div class="sidebar-place-info">
+                    <h4>Ajloun Castle</h4>
+                    <span class="category-badge">Historical</span>
+                    <p><i class="fas fa-map-marker-alt"></i> Ajloun</p>
+                </div>
+            </div>
+            <div class="sidebar-place">
+                <img src="https://images.unsplash.com/photo-1547234935-80c7145ec969?w=100&q=80" alt="Dana Nature Reserve">
+                <div class="sidebar-place-info">
+                    <h4>Dana Nature Reserve</h4>
+                    <span class="category-badge">Nature</span>
+                    <p><i class="fas fa-map-marker-alt"></i> Tafila</p>
+                </div>
+            </div>
+        </div>
+        <div class="map-main">
+            <div class="map-placeholder">
+                <i class="fas fa-map-marked-alt"></i>
+                <h3>Interactive Map</h3>
+                <p>Google Maps integration displays here in the live version.<br>Click any destination on the left to see its location.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.getElementById('navToggle').addEventListener('click', function() {
+        document.getElementById('navLinks').classList.toggle('show');
+        this.classList.toggle('active');
+    });
+    document.querySelectorAll('.filter-tab').forEach(function(tab) {
+        tab.addEventListener('click', function() {
+            document.querySelector('.filter-tab.active').classList.remove('active');
+            this.classList.add('active');
+        });
+    });
+    </script>
+</body>
+</html>

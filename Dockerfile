@@ -12,5 +12,5 @@ COPY . .
 # Expose port
 EXPOSE 8080
 
-# Start PHP built-in server
+# Start PHP built-in server (serves both frontend/ and backend/)
 CMD ["php", "-S", "0.0.0.0:8080", "-t", "."]

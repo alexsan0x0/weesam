@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Favorites - Dalili</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-logo"><i class="fas fa-compass"></i><span>Dalili</span></a>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="map.html">Explore Map</a></li>
+                <li><a href="timeline.html">Timeline</a></li>
+                <li><a href="about.html">About</a></li>
+                <li><a href="favorites.html" class="active">Favorites</a></li>
+                <li><a href="login.html" class="btn-login">Login</a></li>
+            </ul>
+            <a href="#" class="btn-lang"><i class="fas fa-globe"></i><span>عربي</span></a>
+            <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <section class="section" style="margin-top: 80px; min-height: 70vh;">
+        <div class="section-header">
+            <h2><i class="fas fa-heart" style="color: #e74c3c;"></i> My Favorites</h2>
+            <p>Your saved destinations for easy access</p>
+            <div class="accent-line"></div>
+        </div>
+        <div class="places-grid">
+            <div class="place-card">
+                <div class="img-overflow-hidden"><img src="https://images.unsplash.com/photo-1575650693902-8ead804c0732?w=600&q=80" alt="Petra" class="place-card-img" loading="lazy"></div>
+                <div class="place-card-body">
+                    <span class="place-card-category">Historical</span>
+                    <h3>Petra</h3>
+                    <p>The Rose City, a UNESCO World Heritage Site carved into pink sandstone cliffs by the Nabataeans.</p>
+                </div>
+                <div class="place-card-footer">
+                    <span class="location"><i class="fas fa-map-marker-alt"></i> Wadi Musa</span>
+                    <button class="btn-fav active" title="Remove from favorites"><i class="fas fa-heart"></i></button>
+                </div>
+            </div>
+            <div class="place-card">
+                <div class="img-overflow-hidden"><img src="https://images.unsplash.com/photo-1547234935-80c7145ec969?w=600&q=80" alt="Wadi Rum" class="place-card-img" loading="lazy"></div>
+                <div class="place-card-body">
+                    <span class="place-card-category">Adventure</span>
+                    <h3>Wadi Rum</h3>
+                    <p>The Valley of the Moon, a dramatic desert landscape of towering sandstone mountains and natural arches.</p>
+                </div>
+                <div class="place-card-footer">
+                    <span class="location"><i class="fas fa-map-marker-alt"></i> Aqaba Governorate</span>
+                    <button class="btn-fav active" title="Remove from favorites"><i class="fas fa-heart"></i></button>
+                </div>
+            </div>
+            <div class="place-card">
+                <div class="img-overflow-hidden"><img src="https://images.unsplash.com/photo-1635686900258-b85e14a988d0?w=600&q=80" alt="Dead Sea" class="place-card-img" loading="lazy"></div>
+                <div class="place-card-body">
+                    <span class="place-card-category">Nature</span>
+                    <h3>Dead Sea</h3>
+                    <p>The lowest point on Earth, famous for its extremely salty water where visitors float effortlessly.</p>
+                </div>
+                <div class="place-card-footer">
+                    <span class="location"><i class="fas fa-map-marker-alt"></i> Dead Sea Region</span>
+                    <button class="btn-fav active" title="Remove from favorites"><i class="fas fa-heart"></i></button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="site-footer">
+        <div class="footer-container">
+            <div class="footer-bottom">
+                <p>&copy; 2026 Dalili - Mutah University. All rights reserved.</p>
+                <p class="footer-credits">Faculty of Information Technology - Graduation Project</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+    document.getElementById('navToggle').addEventListener('click', function() {
+        document.getElementById('navLinks').classList.toggle('show');
+        this.classList.toggle('active');
+    });
+    </script>
+</body>
+</html>

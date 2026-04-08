@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explore Map - Dalili</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="site-header"></div>
+
+    <div id="page-content">
+        <div class="map-page">
+            <div class="map-sidebar">
+                <div class="sidebar-header">
+                    <h3><i class="fas fa-map-marker-alt"></i> <span id="placesTitle">Places</span></h3>
+                </div>
+                <div class="sidebar-panel active" id="panel-places">
+                    <div class="search-box">
+                        <div class="search-input-wrap">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="searchInput" placeholder="Search for a place...">
+                        </div>
+                    </div>
+                    <div class="category-filters" id="categoryFilters">
+                        <button class="filter-chip active" data-category="all" id="filterAll">All</button>
+                        <button class="filter-chip" data-category="Historical" id="filterHistorical">Historical</button>
+                        <button class="filter-chip" data-category="Nature" id="filterNature">Nature</button>
+                        <button class="filter-chip" data-category="Religious" id="filterReligious">Religious</button>
+                        <button class="filter-chip" data-category="Adventure" id="filterAdventure">Adventure</button>
+                    </div>
+                    <div class="places-list" id="placesList"></div>
+                </div>
+            </div>
+            <div class="map-container">
+                <div id="googleMap"></div>
+                <div class="map-place-detail" id="placeDetail">
+                    <button class="close-detail" id="closeDetail"><i class="fas fa-times"></i></button>
+                    <h3 id="detailName"></h3>
+                    <p id="detailDesc"></p>
+                    <div class="detail-actions">
+                        <a id="detailDirections" href="#" target="_blank" class="btn btn-primary btn-sm">
+                            <i class="fas fa-directions"></i> <span id="directionsText">Get Directions</span>
+                        </a>
+                        <button id="detailFavorite" class="btn btn-accent btn-sm" style="display:none;">
+                            <i class="fas fa-heart"></i> <span id="saveText">Save</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <input type="hidden" id="selectedPlace" value="">
+        <input type="hidden" id="isLoggedIn" value="0">
+    </div>
+
+    <div id="site-footer"></div>
+    <div id="site-chat"></div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/components.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+    App.init(function() {
+        if (!App.requireLogin()) return;
+
+        var t = I18N.t;
+        document.title = t('Explore Map', 'استكشف الخريطة') + ' - Dalili';
+        document.getElementById('placesTitle').textContent = t('Places');
+        document.getElementById('searchInput').placeholder = t('Search for a place...');
+        document.getElementById('filterAll').textContent = t('All');
+        document.getElementById('filterHistorical').textContent = t('Historical');
+        document.getElementById('filterNature').textContent = t('Nature');
+        document.getElementById('filterReligious').textContent = t('Religious');
+        document.getElementById('filterAdventure').textContent = t('Adventure');
+        document.getElementById('directionsText').textContent = t('Get Directions');
+        document.getElementById('saveText').textContent = t('Save');
+
+        // Set selected place from URL
+        var params = new URLSearchParams(window.location.search);
+        var selectedPlace = params.get('place') || '';
+        document.getElementById('selectedPlace').value = selectedPlace;
+        document.getElementById('isLoggedIn').value = App.isLoggedIn() ? '1' : '0';
+
+        if (App.isLoggedIn()) {
+            var favBtn = document.getElementById('detailFavorite');
+            favBtn.style.display = '';
+            favBtn.addEventListener('click', function() { toggleFavorite(); });
+        }
+
+        // Close detail
+        document.getElementById('closeDetail').addEventListener('click', function() {
+            document.getElementById('placeDetail').classList.remove('show');
+        });
+
+        // Load Google Maps
+        var config = App.getConfig();
+        var script = document.createElement('script');
+        script.src = 'https://maps.googleapis.com/maps/api/js?key=' + config.googleMapsApiKey + '&callback=initMap';
+        script.async = true;
+        script.defer = true;
+        document.body.appendChild(script);
+    });
+    </script>
+    <script src="js/map.js"></script>
+</body>
+</html>

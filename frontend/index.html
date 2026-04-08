@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home - Dalili</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="site-header"></div>
+
+    <div id="page-content"></div>
+
+    <div id="site-footer"></div>
+    <div id="site-chat"></div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/components.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+    (function() {
+        if (!localStorage.getItem('dalili_welcomed')) {
+            window.location.replace('welcome.html');
+            return;
+        }
+
+        App.init(function() {
+            var t = I18N.t;
+            var isAr = I18N.isArabic();
+            var user = App.getUser();
+            document.title = t('Home', 'الرئيسية') + ' - Dalili';
+
+            // Load featured places
+            App.apiCall('api/places.php').then(function(data) {
+                if (!data.success) return;
+                var places = data.places.slice(0, 6);
+                var placesHtml = '';
+                places.forEach(function(place) {
+                    var pName = App.getField(place, 'name');
+                    var pDesc = App.getField(place, 'description');
+                    var pCat = App.getField(place, 'category');
+                    var pCity = App.getField(place, 'city');
+                    var arrow = isAr ? 'left' : 'right';
+
+                    placesHtml += '<div class="place-card" onclick="window.location.href=\'map.html?place=' + place.id + '\'">'
+                        + '<div class="img-overflow-hidden"><img src="' + place.image + '" alt="' + App.sanitize(pName) + '" class="place-card-img" loading="lazy"></div>'
+                        + '<div class="place-card-body">'
+                        + '<span class="place-card-category">' + App.sanitize(pCat) + '</span>'
+                        + '<h3>' + App.sanitize(pName) + '</h3>'
+                        + '<p>' + App.sanitize(pDesc) + '</p></div>'
+                        + '<div class="place-card-footer">'
+                        + '<span class="location"><i class="fas fa-map-marker-alt"></i> ' + App.sanitize(pCity) + '</span>'
+                        + '<span class="view-btn">' + t('View on Map') + ' <i class="fas fa-arrow-' + arrow + '"></i></span>'
+                        + '</div></div>';
+                });
+
+                var createAccountBtn = '';
+                if (!user) {
+                    createAccountBtn = '<a href="register.html" class="btn btn-accent"><i class="fas fa-user-plus"></i> ' + t('Create Account') + '</a>';
+                }
+
+                document.getElementById('page-content').innerHTML =
+                    '<section class="hero"><div class="hero-content">'
+                    + '<div class="hero-badge"><i class="fas fa-crown"></i> ' + t('Jordan\'s Smart Tourism Platform') + '</div>'
+                    + '<h1>' + t('Discover Jordan with <span>Dalili</span>') + '</h1>'
+                    + '<p>' + t('Your intelligent guide to exploring the Hashemite Kingdom. Navigate historic sites, get AI-powered recommendations, and plan unforgettable journeys across Jordan.') + '</p>'
+                    + '<div class="hero-buttons">'
+                    + '<a href="map.html" class="btn btn-primary"><i class="fas fa-map-marked-alt"></i> ' + t('Explore the Map') + '</a>'
+                    + '<a href="about.html" class="btn btn-outline"><i class="fas fa-info-circle"></i> ' + t('Learn More') + '</a></div>'
+                    + '<div class="hero-stats">'
+                    + '<div class="stat-item"><h3>13+</h3><p>' + t('Tourist Destinations') + '</p></div>'
+                    + '<div class="stat-item"><h3>' + t('AI') + '</h3><p>' + t('Powered Assistant') + '</p></div>'
+                    + '<div class="stat-item"><h3>2</h3><p>' + t('Languages Supported') + '</p></div>'
+                    + '</div></div></section>'
+
+                    + '<section class="section" style="background: var(--bg-cream);"><div class="section-header">'
+                    + '<h2>' + t('Why Choose Dalili?') + '</h2>'
+                    + '<p>' + t('A smart tourism platform that brings together maps, AI, and culture') + '</p>'
+                    + '<div class="accent-line"></div></div>'
+                    + '<div class="features-grid">'
+                    + '<div class="feature-card"><div class="feature-icon map-icon"><i class="fas fa-map-marked-alt"></i></div><h3>' + t('Interactive Maps') + '</h3><p>' + t('Explore Jordan\'s tourist attractions with Google Maps integration, markers, directions and real-time navigation.') + '</p></div>'
+                    + '<div class="feature-card"><div class="feature-icon ai-icon"><i class="fas fa-robot"></i></div><h3>' + t('AI Assistant') + '</h3><p>' + t('Meet Abu Mahmoud, your virtual tour guide. Ask about any place in Arabic or English and get smart recommendations.') + '</p></div>'
+                    + '<div class="feature-card"><div class="feature-icon secure-icon"><i class="fas fa-shield-alt"></i></div><h3>' + t('Secure Platform') + '</h3><p>' + t('Your data is protected with secure protocols and encrypted communication to ensure a safe browsing experience.') + '</p></div>'
+                    + '<div class="feature-card"><div class="feature-icon lang-icon"><i class="fas fa-language"></i></div><h3>' + t('Bilingual Support') + '</h3><p>' + t('Fully supports both Arabic and English to help local and international tourists explore Jordan comfortably.') + '</p></div>'
+                    + '</div></section>'
+
+                    + '<section class="section" style="background: var(--bg-light);"><div class="section-header">'
+                    + '<h2>' + t('Popular Destinations') + '</h2>'
+                    + '<p>' + t('Discover some of Jordan\'s most iconic and breathtaking locations') + '</p>'
+                    + '<div class="accent-line"></div></div>'
+                    + '<div class="places-grid">' + placesHtml + '</div>'
+                    + '<div class="text-center mt-40"><a href="map.html" class="btn btn-secondary"><i class="fas fa-compass"></i> ' + t('Explore All Destinations') + '</a></div></section>'
+
+                    + '<section class="section" style="background: linear-gradient(135deg, var(--bg-dark), #2C2C44); color: #fff;">'
+                    + '<div class="container text-center">'
+                    + '<h2 style="font-size: 2rem; margin-bottom: 16px;">' + t('Ready to Explore Jordan?') + '</h2>'
+                    + '<p style="opacity: 0.8; max-width: 500px; margin: 0 auto 30px;">' + t('Start your journey with Dalili and discover the wonders of the Hashemite Kingdom with the help of AI.') + '</p>'
+                    + '<div class="hero-buttons" style="justify-content: center;">'
+                    + '<a href="map.html" class="btn btn-primary"><i class="fas fa-map"></i> ' + t('Open the Map') + '</a>'
+                    + createAccountBtn + '</div></div></section>';
+
+                // Re-trigger animations
+                var observer = new IntersectionObserver(function(entries) {
+                    entries.forEach(function(entry) {
+                        if (entry.isIntersecting) { entry.target.style.opacity = '1'; entry.target.style.transform = 'translateY(0)'; }
+                    });
+                }, { threshold: 0.15, rootMargin: '0px 0px -50px 0px' });
+
+                document.querySelectorAll('.feature-card, .place-card').forEach(function(el) {
+                    el.style.opacity = '0';
+                    el.style.transform = 'translateY(20px)';
+                    el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+                    observer.observe(el);
+                });
+            });
+        });
+    })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - Dalili</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="site-header"></div>
+    <div id="page-content"></div>
+    <div id="site-footer"></div>
+    <div id="site-chat"></div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/components.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+    App.init(function() {
+        if (!App.requireLogin()) return;
+
+        var t = I18N.t;
+        document.title = t('Settings', 'الإعدادات') + ' - Dalili';
+
+        App.apiPost('api/settings.php', { action: 'get_profile' }).then(function(data) {
+            if (!data.success) return;
+            var user = data.user;
+
+            var createdDate = user.created_at ? new Date(user.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : 'N/A';
+
+            document.getElementById('page-content').innerHTML =
+                '<div class="settings-page">'
+                + '<h1><i class="fas fa-cog"></i> ' + t('Account Settings') + '</h1>'
+                + '<p class="subtitle">' + t('Manage your profile and security preferences') + '</p>'
+                + '<div class="alert alert-error" id="settingsError" style="display:none;"></div>'
+                + '<div class="alert alert-success" id="settingsSuccess" style="display:none;"></div>'
+
+                + '<div class="settings-card">'
+                + '<h3><i class="fas fa-user"></i> ' + t('Profile Information') + '</h3>'
+                + '<form id="profileForm">'
+                + '<div class="form-group"><label for="name">' + t('Full Name') + '</label>'
+                + '<input type="text" id="name" name="name" value="' + App.sanitize(user.name) + '" required></div>'
+                + '<div class="form-group"><label for="email">' + t('Email Address') + '</label>'
+                + '<input type="email" id="email" name="email" value="' + App.sanitize(user.email) + '" required></div>'
+                + '<button type="submit" class="btn btn-primary">' + t('Save Changes') + '</button>'
+                + '</form></div>'
+
+                + '<div class="settings-card">'
+                + '<h3><i class="fas fa-lock"></i> ' + t('Change Password') + '</h3>'
+                + '<form id="passwordForm">'
+                + '<div class="form-group"><label for="current_password">' + t('Current Password') + '</label>'
+                + '<input type="password" id="current_password" name="current_password" placeholder="' + t('Enter current password') + '" required></div>'
+                + '<div class="form-group"><label for="new_password">' + t('New Password') + '</label>'
+                + '<input type="password" id="new_password" name="new_password" placeholder="' + t('At least 6 characters') + '" required></div>'
+                + '<div class="form-group"><label for="confirm_password">' + t('Confirm New Password') + '</label>'
+                + '<input type="password" id="confirm_password" name="confirm_password" placeholder="' + t('Repeat new password') + '" required></div>'
+                + '<button type="submit" class="btn btn-primary">' + t('Change Password') + '</button>'
+                + '</form></div>'
+
+                + '<div class="settings-card">'
+                + '<h3><i class="fas fa-info-circle"></i> ' + t('Account Info') + '</h3>'
+                + '<p style="color: var(--text-body); font-size: 0.9rem;">'
+                + t('Member since') + ': <strong>' + createdDate + '</strong><br>'
+                + t('Role') + ': <span class="role-badge ' + (user.role || 'user') + '">' + (user.role || 'user') + '</span></p>'
+                + '</div></div>';
+
+            // Profile form
+            document.getElementById('profileForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                var errEl = document.getElementById('settingsError');
+                var sucEl = document.getElementById('settingsSuccess');
+                errEl.style.display = 'none';
+                sucEl.style.display = 'none';
+
+                App.apiPost('api/settings.php', {
+                    action: 'update_profile',
+                    name: document.getElementById('name').value,
+                    email: document.getElementById('email').value
+                }).then(function(res) {
+                    if (res.success) {
+                        sucEl.textContent = res.message;
+                        sucEl.style.display = 'block';
+                    } else {
+                        errEl.textContent = res.message;
+                        errEl.style.display = 'block';
+                    }
+                });
+            });
+
+            // Password form
+            document.getElementById('passwordForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                var errEl = document.getElementById('settingsError');
+                var sucEl = document.getElementById('settingsSuccess');
+                errEl.style.display = 'none';
+                sucEl.style.display = 'none';
+
+                App.apiPost('api/settings.php', {
+                    action: 'change_password',
+                    current_password: document.getElementById('current_password').value,
+                    new_password: document.getElementById('new_password').value,
+                    confirm_password: document.getElementById('confirm_password').value
+                }).then(function(res) {
+                    if (res.success) {
+                        sucEl.textContent = res.message;
+                        sucEl.style.display = 'block';
+                        document.getElementById('passwordForm').reset();
+                    } else {
+                        errEl.textContent = res.message;
+                        errEl.style.display = 'block';
+                    }
+                });
+            });
+        });
+    });
+    </script>
+</body>
+</html>

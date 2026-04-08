@@ -32,7 +32,7 @@ function initMap() {
 }
 
 function loadPlaces() {
-    fetch('api/places.php')
+    fetch('api/places.php', { credentials: 'same-origin' })
         .then(function(res) { return res.json(); })
         .then(function(data) {
             if (data.success) {
@@ -220,6 +220,7 @@ function toggleFavorite() {
 
     fetch('api/favorites.php', {
         method: 'POST',
+        credentials: 'same-origin',
         body: formData
     })
     .then(function(res) { return res.json(); })

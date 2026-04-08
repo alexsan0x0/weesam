@@ -20,6 +20,7 @@ if ($action === 'login') {
         $_SESSION['user_id'] = $user['id'];
         $_SESSION['user_name'] = $user['name'];
         $_SESSION['user_email'] = $user['email'];
+        $_SESSION['user_role'] = $user['role'] ?? 'user';
         echo json_encode(['success' => true, 'message' => 'Login successful.']);
     } else {
         echo json_encode(['success' => false, 'message' => 'Incorrect email or password.']);

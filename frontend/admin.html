@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Dalili</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="site-header"></div>
+    <div id="page-content"></div>
+    <div id="site-footer"></div>
+    <div id="site-chat"></div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/components.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+    var adminPlaces = [];
+    var adminUsers = [];
+
+    function getTab() {
+        return new URLSearchParams(window.location.search).get('tab') || 'dashboard';
+    }
+
+    function renderAdmin() {
+        var t = I18N.t;
+        var tab = getTab();
+
+        var html = '<div class="admin-page">'
+            + '<h1><i class="fas fa-shield-alt"></i> ' + t('Admin Panel') + '</h1>'
+            + '<p class="subtitle">' + t('Manage places, users, and site content') + '</p>'
+            + '<div class="alert alert-error" id="adminError" style="display:none;"></div>'
+            + '<div class="alert alert-success" id="adminSuccess" style="display:none;"></div>'
+            + '<div class="admin-tabs">'
+            + '<a href="admin.html?tab=dashboard" class="admin-tab ' + (tab === 'dashboard' ? 'active' : '') + '"><i class="fas fa-tachometer-alt"></i> ' + t('Dashboard') + '</a>'
+            + '<a href="admin.html?tab=places" class="admin-tab ' + (tab === 'places' ? 'active' : '') + '"><i class="fas fa-map-marker-alt"></i> ' + t('Places', 'الأماكن') + '</a>'
+            + '<a href="admin.html?tab=users" class="admin-tab ' + (tab === 'users' ? 'active' : '') + '"><i class="fas fa-users"></i> ' + t('Users') + '</a>'
+            + '</div>';
+
+        if (tab === 'dashboard') {
+            html += renderDashboard();
+        } else if (tab === 'places') {
+            html += renderPlaces();
+        } else if (tab === 'users') {
+            html += renderUsers();
+        }
+
+        html += '</div>';
+        document.getElementById('page-content').innerHTML = html;
+        bindAdminEvents(tab);
+    }
+
+    function renderDashboard() {
+        var t = I18N.t;
+        var html = '<div id="dashboardContent"><p>Loading...</p></div>';
+        // Load async
+        App.apiPost('api/admin.php', { action: 'stats' }).then(function(data) {
+            if (!data.success) return;
+            var s = data.stats;
+            var users = data.recentUsers;
+
+            var usersRows = '';
+            users.forEach(function(u) {
+                usersRows += '<tr><td>' + App.sanitize(u.name) + '</td><td>' + App.sanitize(u.email) + '</td>'
+                    + '<td><span class="role-badge ' + u.role + '">' + u.role + '</span></td>'
+                    + '<td>' + new Date(u.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + '</td></tr>';
+            });
+
+            document.getElementById('dashboardContent').innerHTML =
+                '<div class="admin-stats">'
+                + '<div class="stat-card"><div class="stat-icon places"><i class="fas fa-map-marker-alt"></i></div><div><h4>' + s.totalPlaces + '</h4><p>' + t('Total Places') + '</p></div></div>'
+                + '<div class="stat-card"><div class="stat-icon users"><i class="fas fa-users"></i></div><div><h4>' + s.totalUsers + '</h4><p>' + t('Registered Users') + '</p></div></div>'
+                + '<div class="stat-card"><div class="stat-icon favs"><i class="fas fa-heart"></i></div><div><h4>' + s.totalFavorites + '</h4><p>' + t('Total Favorites') + '</p></div></div>'
+                + '</div>'
+                + '<div class="admin-card"><h3><i class="fas fa-clock"></i> ' + t('Recent Users') + '</h3>'
+                + '<div class="admin-table-wrap"><table class="admin-table"><thead><tr>'
+                + '<th>' + t('Name') + '</th><th>' + t('Email') + '</th><th>' + t('Role') + '</th><th>' + t('Joined') + '</th>'
+                + '</tr></thead><tbody>' + usersRows + '</tbody></table></div></div>';
+        });
+        return html;
+    }
+
+    function renderPlaces() {
+        var t = I18N.t;
+        var html = '<div id="placesContent"><p>Loading...</p></div>';
+
+        App.apiPost('api/admin.php', { action: 'get_places' }).then(function(data) {
+            if (!data.success) return;
+            adminPlaces = data.places;
+
+            var rows = '';
+            adminPlaces.forEach(function(p) {
+                rows += '<tr><td><strong>' + App.sanitize(p.name) + '</strong>'
+                    + (p.name_ar ? '<br><small style="color: var(--text-light);">' + App.sanitize(p.name_ar) + '</small>' : '')
+                    + '</td><td>' + App.sanitize(p.city) + '</td>'
+                    + '<td><span class="role-badge user">' + App.sanitize(p.category) + '</span></td>'
+                    + '<td style="font-size: 0.78rem;">' + p.lat + ', ' + p.lng + '</td>'
+                    + '<td class="actions">'
+                    + '<button class="btn-sm btn-edit" onclick=\'editPlace("' + p.id + '")\'><i class="fas fa-edit"></i></button>'
+                    + '<button class="btn-sm btn-delete" onclick=\'deletePlace("' + p.id + '")\'><i class="fas fa-trash"></i></button>'
+                    + '</td></tr>';
+            });
+
+            document.getElementById('placesContent').innerHTML =
+                '<div class="admin-card">'
+                + '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">'
+                + '<h3 style="margin-bottom: 0;"><i class="fas fa-map-marker-alt"></i> ' + t('Manage Places') + ' (' + adminPlaces.length + ')</h3>'
+                + '<button class="btn-add" onclick="openPlaceModal()"><i class="fas fa-plus"></i> ' + t('Add Place') + '</button></div>'
+                + '<div class="admin-table-wrap"><table class="admin-table"><thead><tr>'
+                + '<th>' + t('Name') + '</th><th>' + t('City') + '</th><th>' + t('Category') + '</th><th>' + t('Coords') + '</th><th>' + t('Actions') + '</th>'
+                + '</tr></thead><tbody>' + rows + '</tbody></table></div></div>'
+                + buildPlaceModal();
+        });
+        return html;
+    }
+
+    function buildPlaceModal() {
+        var t = I18N.t;
+        return '<div class="modal-overlay" id="placeModal"><div class="modal-content">'
+            + '<h3 id="placeModalTitle">' + t('Add New Place') + '</h3>'
+            + '<form id="placeForm">'
+            + '<input type="hidden" id="placeFormAction" value="create_place">'
+            + '<input type="hidden" id="placeOriginalId" value="">'
+            + '<div class="form-row"><div class="form-group"><label>' + t('Place ID (slug)') + '</label><input type="text" id="placeId" placeholder="e.g. wadi-rum" required></div>'
+            + '<div class="form-group"><label>' + t('Category') + '</label><select id="placeCategory" style="width:100%; padding:12px; border:1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-light); color: var(--text-dark); font-size: 0.92rem;">'
+            + '<option value="Historical">' + t('Historical') + '</option><option value="Nature">' + t('Nature') + '</option>'
+            + '<option value="Religious">' + t('Religious') + '</option><option value="Adventure">' + t('Adventure') + '</option>'
+            + '<option value="City">' + t('City', 'مدينة') + '</option></select></div></div>'
+            + '<div class="form-row"><div class="form-group"><label>' + t('Name (English)') + '</label><input type="text" id="placeName" required></div>'
+            + '<div class="form-group"><label>' + t('Name (Arabic)') + '</label><input type="text" id="placeNameAr" dir="rtl"></div></div>'
+            + '<div class="form-row"><div class="form-group"><label>' + t('City (English)') + '</label><input type="text" id="placeCity"></div>'
+            + '<div class="form-group"><label>' + t('City (Arabic)') + '</label><input type="text" id="placeCityAr" dir="rtl"></div></div>'
+            + '<div class="form-group"><label>' + t('Category (Arabic)') + '</label><input type="text" id="placeCategoryAr" dir="rtl"></div>'
+            + '<div class="form-row"><div class="form-group"><label>' + t('Latitude') + '</label><input type="number" id="placeLat" step="0.0001"></div>'
+            + '<div class="form-group"><label>' + t('Longitude') + '</label><input type="number" id="placeLng" step="0.0001"></div></div>'
+            + '<div class="form-row"><div class="form-group"><label>' + t('Year Established') + '</label><input type="number" id="placeYear"></div>'
+            + '<div class="form-group"><label>' + t('Era') + '</label><input type="text" id="placeEra"></div></div>'
+            + '<div class="form-group"><label>' + t('Era (Arabic)') + '</label><input type="text" id="placeEraAr" dir="rtl"></div>'
+            + '<div class="form-group"><label>' + t('Image URL') + '</label><input type="url" id="placeImage"></div>'
+            + '<div class="form-group"><label>' + t('Description (English)') + '</label><textarea id="placeDesc" rows="3" style="width:100%; padding:12px; border:1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-light); color: var(--text-dark); font-size: 0.92rem; resize: vertical;"></textarea></div>'
+            + '<div class="form-group"><label>' + t('Description (Arabic)') + '</label><textarea id="placeDescAr" rows="3" dir="rtl" style="width:100%; padding:12px; border:1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-light); color: var(--text-dark); font-size: 0.92rem; resize: vertical;"></textarea></div>'
+            + '<div class="modal-actions"><button type="button" class="btn-cancel" onclick="closePlaceModal()">' + t('Cancel') + '</button>'
+            + '<button type="submit" class="btn-save"><i class="fas fa-save"></i> ' + t('Save') + '</button></div>'
+            + '</form></div></div>';
+    }
+
+    function renderUsers() {
+        var t = I18N.t;
+        var html = '<div id="usersContent"><p>Loading...</p></div>';
+
+        App.apiPost('api/admin.php', { action: 'get_users' }).then(function(data) {
+            if (!data.success) return;
+            adminUsers = data.users;
+
+            var rows = '';
+            adminUsers.forEach(function(u) {
+                rows += '<tr><td>' + u.id + '</td><td>' + App.sanitize(u.name) + '</td><td>' + App.sanitize(u.email) + '</td>'
+                    + '<td><span class="role-badge ' + u.role + '">' + u.role + '</span></td>'
+                    + '<td>' + new Date(u.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + '</td>'
+                    + '<td class="actions">'
+                    + '<button class="btn-sm btn-edit" onclick=\'editUser(' + u.id + ')\'><i class="fas fa-edit"></i></button>'
+                    + '<button class="btn-sm btn-delete" onclick=\'deleteUser(' + u.id + ')\'><i class="fas fa-trash"></i></button>'
+                    + '</td></tr>';
+            });
+
+            document.getElementById('usersContent').innerHTML =
+                '<div class="admin-card"><h3><i class="fas fa-users"></i> ' + t('Manage Users') + ' (' + adminUsers.length + ')</h3>'
+                + '<div class="admin-table-wrap"><table class="admin-table"><thead><tr>'
+                + '<th>ID</th><th>' + t('Name') + '</th><th>' + t('Email') + '</th><th>' + t('Role') + '</th><th>' + t('Joined') + '</th><th>' + t('Actions') + '</th>'
+                + '</tr></thead><tbody>' + rows + '</tbody></table></div></div>'
+                + buildUserModal();
+        });
+        return html;
+    }
+
+    function buildUserModal() {
+        var t = I18N.t;
+        return '<div class="modal-overlay" id="userModal"><div class="modal-content">'
+            + '<h3>' + t('Edit User') + '</h3>'
+            + '<form id="userForm">'
+            + '<input type="hidden" id="editUserId" value="">'
+            + '<div class="form-group"><label>' + t('Full Name') + '</label><input type="text" id="editUserName" required></div>'
+            + '<div class="form-group"><label>' + t('Email') + '</label><input type="email" id="editUserEmail" required></div>'
+            + '<div class="form-group"><label>' + t('Role') + '</label>'
+            + '<select id="editUserRole" style="width:100%; padding:12px; border:1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-light); color: var(--text-dark); font-size: 0.92rem;">'
+            + '<option value="user">' + t('User') + '</option><option value="admin">' + t('Admin') + '</option></select></div>'
+            + '<div class="form-group"><label>' + t('New Password (leave empty to keep current)') + '</label>'
+            + '<input type="password" id="editUserPass" placeholder="' + t('Optional') + '"></div>'
+            + '<div class="modal-actions"><button type="button" class="btn-cancel" onclick="closeUserModal()">' + t('Cancel') + '</button>'
+            + '<button type="submit" class="btn-save"><i class="fas fa-save"></i> ' + t('Save') + '</button></div>'
+            + '</form></div></div>';
+    }
+
+    function bindAdminEvents(tab) {
+        // Place modal events are bound inline via onclick
+    }
+
+    function showMsg(type, msg) {
+        var id = type === 'error' ? 'adminError' : 'adminSuccess';
+        var el = document.getElementById(id);
+        if (el) {
+            el.textContent = msg;
+            el.style.display = 'block';
+            setTimeout(function() { el.style.display = 'none'; }, 4000);
+        }
+    }
+
+    // Place CRUD
+    function openPlaceModal() {
+        var t = I18N.t;
+        document.getElementById('placeModalTitle').textContent = t('Add New Place');
+        document.getElementById('placeFormAction').value = 'create_place';
+        document.getElementById('placeForm').reset();
+        document.getElementById('placeOriginalId').value = '';
+        document.getElementById('placeId').readOnly = false;
+        document.getElementById('placeModal').classList.add('show');
+        bindPlaceFormSubmit();
+    }
+
+    function editPlace(id) {
+        var t = I18N.t;
+        var p = adminPlaces.find(function(x) { return x.id === id; });
+        if (!p) return;
+
+        document.getElementById('placeModalTitle').textContent = t('Edit Place');
+        document.getElementById('placeFormAction').value = 'update_place';
+        document.getElementById('placeOriginalId').value = p.id;
+        document.getElementById('placeId').value = p.id;
+        document.getElementById('placeId').readOnly = true;
+        document.getElementById('placeName').value = p.name || '';
+        document.getElementById('placeNameAr').value = p.name_ar || '';
+        document.getElementById('placeCity').value = p.city || '';
+        document.getElementById('placeCityAr').value = p.city_ar || '';
+        document.getElementById('placeCategory').value = p.category || 'Historical';
+        document.getElementById('placeCategoryAr').value = p.category_ar || '';
+        document.getElementById('placeLat').value = p.lat || '';
+        document.getElementById('placeLng').value = p.lng || '';
+        document.getElementById('placeYear').value = p.year_established || '';
+        document.getElementById('placeEra').value = p.era || '';
+        document.getElementById('placeEraAr').value = p.era_ar || '';
+        document.getElementById('placeImage').value = p.image || '';
+        document.getElementById('placeDesc').value = p.description || '';
+        document.getElementById('placeDescAr').value = p.description_ar || '';
+        document.getElementById('placeModal').classList.add('show');
+        bindPlaceFormSubmit();
+    }
+
+    function closePlaceModal() {
+        document.getElementById('placeModal').classList.remove('show');
+    }
+
+    function bindPlaceFormSubmit() {
+        var form = document.getElementById('placeForm');
+        form.onsubmit = function(e) {
+            e.preventDefault();
+            var action = document.getElementById('placeFormAction').value;
+            var payload = {
+                action: action,
+                original_id: document.getElementById('placeOriginalId').value,
+                id: document.getElementById('placeId').value,
+                name: document.getElementById('placeName').value,
+                name_ar: document.getElementById('placeNameAr').value,
+                city: document.getElementById('placeCity').value,
+                city_ar: document.getElementById('placeCityAr').value,
+                category: document.getElementById('placeCategory').value,
+                category_ar: document.getElementById('placeCategoryAr').value,
+                lat: document.getElementById('placeLat').value,
+                lng: document.getElementById('placeLng').value,
+                year_established: document.getElementById('placeYear').value,
+                era: document.getElementById('placeEra').value,
+                era_ar: document.getElementById('placeEraAr').value,
+                image: document.getElementById('placeImage').value,
+                description: document.getElementById('placeDesc').value,
+                description_ar: document.getElementById('placeDescAr').value
+            };
+
+            App.apiPost('api/admin.php', payload).then(function(res) {
+                if (res.success) {
+                    closePlaceModal();
+                    showMsg('success', res.message);
+                    renderPlacesTab();
+                } else {
+                    showMsg('error', res.message);
+                }
+            });
+        };
+
+        document.getElementById('placeModal').onclick = function(e) {
+            if (e.target === this) closePlaceModal();
+        };
+    }
+
+    function deletePlace(id) {
+        if (!confirm(I18N.t('Delete this place?'))) return;
+        App.apiPost('api/admin.php', { action: 'delete_place', place_id: id }).then(function(res) {
+            if (res.success) {
+                showMsg('success', res.message);
+                renderPlacesTab();
+            } else {
+                showMsg('error', res.message);
+            }
+        });
+    }
+
+    function renderPlacesTab() {
+        App.apiPost('api/admin.php', { action: 'get_places' }).then(function(data) {
+            if (!data.success) return;
+            adminPlaces = data.places;
+            // Re-render
+            var tab = getTab();
+            if (tab === 'places') {
+                var container = document.getElementById('placesContent');
+                if (container) {
+                    var t = I18N.t;
+                    var rows = '';
+                    adminPlaces.forEach(function(p) {
+                        rows += '<tr><td><strong>' + App.sanitize(p.name) + '</strong>'
+                            + (p.name_ar ? '<br><small style="color: var(--text-light);">' + App.sanitize(p.name_ar) + '</small>' : '')
+                            + '</td><td>' + App.sanitize(p.city) + '</td>'
+                            + '<td><span class="role-badge user">' + App.sanitize(p.category) + '</span></td>'
+                            + '<td style="font-size: 0.78rem;">' + p.lat + ', ' + p.lng + '</td>'
+                            + '<td class="actions">'
+                            + '<button class="btn-sm btn-edit" onclick=\'editPlace("' + p.id + '")\'><i class="fas fa-edit"></i></button>'
+                            + '<button class="btn-sm btn-delete" onclick=\'deletePlace("' + p.id + '")\'><i class="fas fa-trash"></i></button>'
+                            + '</td></tr>';
+                    });
+                    container.innerHTML =
+                        '<div class="admin-card">'
+                        + '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">'
+                        + '<h3 style="margin-bottom: 0;"><i class="fas fa-map-marker-alt"></i> ' + t('Manage Places') + ' (' + adminPlaces.length + ')</h3>'
+                        + '<button class="btn-add" onclick="openPlaceModal()"><i class="fas fa-plus"></i> ' + t('Add Place') + '</button></div>'
+                        + '<div class="admin-table-wrap"><table class="admin-table"><thead><tr>'
+                        + '<th>' + t('Name') + '</th><th>' + t('City') + '</th><th>' + t('Category') + '</th><th>' + t('Coords') + '</th><th>' + t('Actions') + '</th>'
+                        + '</tr></thead><tbody>' + rows + '</tbody></table></div></div>'
+                        + buildPlaceModal();
+                }
+            }
+        });
+    }
+
+    // User CRUD
+    function editUser(id) {
+        var u = adminUsers.find(function(x) { return x.id === id; });
+        if (!u) return;
+        document.getElementById('editUserId').value = u.id;
+        document.getElementById('editUserName').value = u.name;
+        document.getElementById('editUserEmail').value = u.email;
+        document.getElementById('editUserRole').value = u.role || 'user';
+        document.getElementById('editUserPass').value = '';
+        document.getElementById('userModal').classList.add('show');
+
+        var form = document.getElementById('userForm');
+        form.onsubmit = function(e) {
+            e.preventDefault();
+            App.apiPost('api/admin.php', {
+                action: 'update_user',
+                user_id: document.getElementById('editUserId').value,
+                name: document.getElementById('editUserName').value,
+                email: document.getElementById('editUserEmail').value,
+                role: document.getElementById('editUserRole').value,
+                new_password: document.getElementById('editUserPass').value
+            }).then(function(res) {
+                if (res.success) {
+                    closeUserModal();
+                    showMsg('success', res.message);
+                    location.reload();
+                } else {
+                    showMsg('error', res.message);
+                }
+            });
+        };
+
+        document.getElementById('userModal').onclick = function(e) {
+            if (e.target === this) closeUserModal();
+        };
+    }
+
+    function closeUserModal() {
+        document.getElementById('userModal').classList.remove('show');
+    }
+
+    function deleteUser(id) {
+        if (!confirm(I18N.t('Delete this user?'))) return;
+        App.apiPost('api/admin.php', { action: 'delete_user', user_id: id }).then(function(res) {
+            if (res.success) {
+                showMsg('success', res.message);
+                location.reload();
+            } else {
+                showMsg('error', res.message);
+            }
+        });
+    }
+
+    // Init
+    App.init(function() {
+        if (!App.requireAdmin()) return;
+        document.title = I18N.t('Admin Panel') + ' - Dalili';
+        renderAdmin();
+    });
+    </script>
+</body>
+</html>
