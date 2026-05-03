@@ -9,7 +9,7 @@ function getDB() {
         global $db_host, $db_port, $db_name, $db_user, $db_pass;
         
         if (!extension_loaded('pdo_pgsql')) {
-            die("PDO PostgreSQL extension is not loaded. Loaded extensions: " . implode(', ', get_loaded_extensions()));
+            throw new RuntimeException('PDO PostgreSQL extension is not loaded. Enable extension=pdo_pgsql in php.ini.');
         }
         
         try {
@@ -23,7 +23,7 @@ function getDB() {
                 ]
             );
         } catch (PDOException $e) {
-            die("Database connection failed: " . $e->getMessage());
+            throw new RuntimeException("Database connection failed: " . $e->getMessage());
         }
     }
 
@@ -47,7 +47,7 @@ function findUserById($id) {
 function createUser($name, $email, $password) {
     $db = getDB();
     $hash = password_hash($password, PASSWORD_DEFAULT);
-    $stmt = $db->prepare("INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)");
+    $stmt = $db->prepare("INSERT INTO users (name, email, password) VALUES (?, ?, ?)");
     return $stmt->execute([$name, $email, $hash]);
 }
 
@@ -60,7 +60,7 @@ function updateUser($id, $name, $email) {
 function updateUserPassword($id, $newPassword) {
     $db = getDB();
     $hash = password_hash($newPassword, PASSWORD_DEFAULT);
-    $stmt = $db->prepare("UPDATE users SET password_hash = ? WHERE id = ?");
+    $stmt = $db->prepare("UPDATE users SET password = ? WHERE id = ?");
     return $stmt->execute([$hash, $id]);
 }
 
@@ -82,7 +82,6 @@ function deleteUser($id) {
     return $stmt->execute([$id]);
 }
 
-// Places functions
 function getAllPlaces() {
     $db = getDB();
     $stmt = $db->query("SELECT * FROM places ORDER BY name ASC");
@@ -98,28 +97,28 @@ function getPlaceById($id) {
 
 function createPlace($data) {
     $db = getDB();
-    $stmt = $db->prepare("INSERT INTO places (id, name, name_ar, city, city_ar, category, category_ar, lat, lng, year_established, era, era_ar, image, description, description_ar) 
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+    $stmt = $db->prepare("INSERT INTO places (id, name, name_ar, city, city_ar, category, category_ar, lat, lng, year_established, era, era_ar, image, images, description, description_ar) 
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
     return $stmt->execute([
         $data['id'], $data['name'], $data['name_ar'] ?? null,
         $data['city'] ?? null, $data['city_ar'] ?? null,
         $data['category'] ?? null, $data['category_ar'] ?? null,
         $data['lat'] ?? null, $data['lng'] ?? null,
         $data['year_established'] ?? null, $data['era'] ?? null, $data['era_ar'] ?? null,
-        $data['image'] ?? null, $data['description'] ?? null, $data['description_ar'] ?? null
+        $data['image'] ?? null, json_encode($data['images'] ?? []), $data['description'] ?? null, $data['description_ar'] ?? null
     ]);
 }
 
 function updatePlace($id, $data) {
     $db = getDB();
-    $stmt = $db->prepare("UPDATE places SET name=?, name_ar=?, city=?, city_ar=?, category=?, category_ar=?, lat=?, lng=?, year_established=?, era=?, era_ar=?, image=?, description=?, description_ar=? WHERE id=?");
+    $stmt = $db->prepare("UPDATE places SET name=?, name_ar=?, city=?, city_ar=?, category=?, category_ar=?, lat=?, lng=?, year_established=?, era=?, era_ar=?, image=?, images=?, description=?, description_ar=? WHERE id=?");
     return $stmt->execute([
         $data['name'], $data['name_ar'] ?? null,
         $data['city'] ?? null, $data['city_ar'] ?? null,
         $data['category'] ?? null, $data['category_ar'] ?? null,
         $data['lat'] ?? null, $data['lng'] ?? null,
         $data['year_established'] ?? null, $data['era'] ?? null, $data['era_ar'] ?? null,
-        $data['image'] ?? null, $data['description'] ?? null, $data['description_ar'] ?? null,
+        $data['image'] ?? null, json_encode($data['images'] ?? []), $data['description'] ?? null, $data['description_ar'] ?? null,
         $id
     ]);
 }
@@ -157,7 +156,6 @@ function searchPlaces($search = null, $category = null) {
     return $stmt->fetchAll();
 }
 
-// Favorites
 function getUserFavorites($userId) {
     $db = getDB();
     $stmt = $db->prepare("SELECT place_id FROM favorites WHERE user_id = ?");
@@ -180,4 +178,44 @@ function removeFavorite($userId, $placeId) {
     $db = getDB();
     $stmt = $db->prepare("DELETE FROM favorites WHERE user_id = ? AND place_id = ?");
     return $stmt->execute([$userId, $placeId]);
+}
+
+// Reviews
+function getReviewsForPlace($placeId) {
+    $db = getDB();
+    $stmt = $db->prepare("SELECT r.*, u.name as user_name FROM reviews r JOIN users u ON r.user_id = u.id WHERE r.place_id = ? ORDER BY r.created_at DESC");
+    $stmt->execute([$placeId]);
+    return $stmt->fetchAll();
+}
+
+function getAllReviews() {
+    $db = getDB();
+    $stmt = $db->query("SELECT r.*, u.name as user_name, p.name as place_name FROM reviews r JOIN users u ON r.user_id = u.id JOIN places p ON r.place_id = p.id ORDER BY r.created_at DESC");
+    return $stmt->fetchAll();
+}
+
+function addReview($userId, $placeId, $rating, $comment, $images = []) {
+    $db = getDB();
+    $stmt = $db->prepare("INSERT INTO reviews (user_id, place_id, rating, comment, images, created_at) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP) ON CONFLICT (user_id, place_id) DO UPDATE SET rating = EXCLUDED.rating, comment = EXCLUDED.comment, images = EXCLUDED.images, updated_at = CURRENT_TIMESTAMP");
+    return $stmt->execute([$userId, $placeId, $rating, $comment, json_encode($images)]);
+}
+
+function deleteReview($id) {
+    $db = getDB();
+    $stmt = $db->prepare("DELETE FROM reviews WHERE id = ?");
+    return $stmt->execute([$id]);
+}
+
+function getUserPreferences($userId) {
+    $db = getDB();
+    $stmt = $db->prepare("SELECT preferences FROM users WHERE id = ?");
+    $stmt->execute([$userId]);
+    $res = $stmt->fetchColumn();
+    return $res ? json_decode($res, true) : [];
+}
+
+function updateUserPreferences($userId, $preferences) {
+    $db = getDB();
+    $stmt = $db->prepare("UPDATE users SET preferences = ? WHERE id = ?");
+    return $stmt->execute([json_encode($preferences), $userId]);
 }

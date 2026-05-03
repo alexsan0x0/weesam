@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nearby Hotels - Dalili</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .hotels-page {
+            padding-top: 80px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .hotels-status {
+            padding: 12px 24px;
+            background: var(--bg-light, #f8f9fa);
+            border-bottom: 1px solid var(--border, #e0e0e0);
+        }
+
+        .status-loading {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--text-light, #666);
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid var(--border, #e0e0e0);
+            border-top-color: var(--primary, #C0392B);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .status-error {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #E74C3C;
+        }
+
+        .status-success {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #27AE60;
+            font-weight: 500;
+        }
+
+        .hotels-layout {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .hotels-sidebar {
+            width: 380px;
+            min-width: 320px;
+            background: var(--bg-card, #fff);
+            border-right: 1px solid var(--border, #e0e0e0);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .hotels-sidebar-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border, #e0e0e0);
+        }
+
+        .hotels-sidebar-header h3 {
+            margin: 0 0 10px 0;
+            font-size: 1.1rem;
+            color: var(--text-dark, #333);
+        }
+
+        .hotels-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .hotels-controls label {
+            font-size: 0.85rem;
+            color: var(--text-light, #666);
+        }
+
+        .hotels-controls select {
+            padding: 6px 12px;
+            border: 1px solid var(--border, #e0e0e0);
+            border-radius: var(--radius-sm, 6px);
+            background: var(--bg-light, #f8f9fa);
+            color: var(--text-dark, #333);
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        .hotels-count {
+            padding: 8px 20px;
+            background: rgba(39, 174, 96, 0.08);
+            font-size: 0.85rem;
+            color: #27AE60;
+            font-weight: 500;
+        }
+
+        .hotels-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0;
+        }
+
+        .hotels-placeholder {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-light, #888);
+        }
+
+        .hotels-placeholder i {
+            font-size: 3rem;
+            margin-bottom: 16px;
+            display: block;
+            opacity: 0.4;
+        }
+
+        .hotel-card {
+            display: flex;
+            gap: 14px;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border, #e0e0e0);
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .hotel-card:hover {
+            background: var(--bg-light, #f8f9fa);
+        }
+
+        .hotel-card.active {
+            background: rgba(192, 57, 43, 0.06);
+            border-left: 3px solid var(--primary, #C0392B);
+        }
+
+        .hotel-photo {
+            width: 80px;
+            height: 80px;
+            border-radius: 10px;
+            object-fit: cover;
+            flex-shrink: 0;
+            background: var(--bg-light, #eee);
+        }
+
+        .hotel-photo-placeholder {
+            width: 80px;
+            height: 80px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #e0e0e0, #ccc);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: #999;
+            font-size: 1.5rem;
+        }
+
+        .hotel-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .hotel-info h4 {
+            margin: 0 0 4px 0;
+            font-size: 0.95rem;
+            color: var(--text-dark, #333);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .hotel-info .hotel-address {
+            font-size: 0.78rem;
+            color: var(--text-light, #888);
+            margin-bottom: 6px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .hotel-meta {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .hotel-rating {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.82rem;
+            color: #F39C12;
+            font-weight: 600;
+        }
+
+        .hotel-rating small {
+            color: var(--text-light, #888);
+            font-weight: 400;
+        }
+
+        .hotel-distance {
+            font-size: 0.78rem;
+            color: var(--primary, #C0392B);
+            font-weight: 500;
+        }
+
+        .hotel-open {
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 500;
+        }
+
+        .hotel-open.open {
+            background: rgba(39, 174, 96, 0.1);
+            color: #27AE60;
+        }
+
+        .hotel-open.closed {
+            background: rgba(231, 76, 60, 0.1);
+            color: #E74C3C;
+        }
+
+        .hotel-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .hotel-actions a {
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .hotel-actions .btn-directions {
+            background: rgba(192, 57, 43, 0.08);
+            color: var(--primary, #C0392B);
+        }
+
+        .hotel-actions .btn-directions:hover {
+            background: var(--primary, #C0392B);
+            color: #fff;
+        }
+
+        .hotel-actions .btn-uber {
+            background: #000;
+            color: #fff;
+        }
+
+        .hotel-actions .btn-uber:hover {
+            background: #333;
+        }
+
+        .hotels-map-container {
+            flex: 1;
+        }
+
+        #hotelsMap {
+            width: 100%;
+            height: 100%;
+            min-height: 400px;
+        }
+
+        .price-level {
+            font-size: 0.78rem;
+            color: #27AE60;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .hotels-layout {
+                flex-direction: column;
+            }
+            .hotels-sidebar {
+                width: 100%;
+                min-width: unset;
+                max-height: 45vh;
+                border-right: none;
+                border-bottom: 1px solid var(--border, #e0e0e0);
+            }
+            .hotels-map-container {
+                height: 55vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="site-header"></div>
+
+    <div id="page-content">
+        <div class="hotels-page">
+            <div class="hotels-status" id="hotelsStatus">
+                <div class="status-loading" id="statusLoading">
+                    <div class="spinner"></div>
+                    <span id="loadingText">Getting your location...</span>
+                </div>
+                <div class="status-error" id="statusError" style="display:none;">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <span id="statusErrorMsg"></span>
+                    <button class="btn btn-primary btn-sm" onclick="retryLocation()" id="retryBtn">Try Again</button>
+                </div>
+                <div class="status-success" id="statusSuccess" style="display:none;">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span id="statusSuccessMsg"></span>
+                </div>
+            </div>
+
+            <div class="hotels-layout">
+                <div class="hotels-sidebar">
+                    <div class="hotels-sidebar-header">
+                        <h3><i class="fas fa-hotel"></i> <span id="hotelsTitle">Nearby Hotels</span></h3>
+                        <div class="hotels-controls">
+                            <label for="radiusSelect" id="radiusLabel">Radius:</label>
+                            <select id="radiusSelect" onchange="changeRadius(this.value)">
+                                <option value="2000">2 km</option>
+                                <option value="5000" selected>5 km</option>
+                                <option value="10000">10 km</option>
+                                <option value="20000">20 km</option>
+                                <option value="50000">50 km</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="hotels-count" id="hotelsCount" style="display:none;">
+                        <span id="hotelsCountText"></span>
+                    </div>
+                    <div class="hotels-list" id="hotelsList">
+                        <div class="hotels-placeholder">
+                            <i class="fas fa-concierge-bell"></i>
+                            <p id="placeholderText">Hotels will appear here once your location is detected.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hotels-map-container">
+                    <div id="hotelsMap"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="site-footer"></div>
+    <div id="site-chat"></div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/components.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+    var hotelsMap;
+    var userMarker = null;
+    var hotelMarkers = [];
+    var activeHotelInfoWindow = null;
+    var userLat = 0;
+    var userLng = 0;
+    var currentRadius = 5000;
+    var isArabic = false;
+
+    App.init(function() {
+        if (!App.requireLogin()) return;
+
+        isArabic = I18N.isArabic();
+        var t = I18N.t;
+        document.title = t('Nearby Hotels') + ' - Dalili';
+
+        // Translate UI elements
+        document.getElementById('hotelsTitle').textContent = t('Nearby Hotels');
+        document.getElementById('radiusLabel').textContent = t('Radius:');
+        document.getElementById('loadingText').textContent = t('Getting your location...');
+        document.getElementById('retryBtn').textContent = t('Try Again');
+        document.getElementById('placeholderText').textContent = t('Hotels will appear here once your location is detected.');
+
+        // Load Google Maps
+        var config = App.getConfig();
+        var script = document.createElement('script');
+        script.src = 'https://maps.googleapis.com/maps/api/js?key=' + config.googleMapsApiKey + '&callback=initHotelsMap&libraries=places';
+        script.async = true;
+        script.defer = true;
+        document.body.appendChild(script);
+    });
+
+    function initHotelsMap() {
+        hotelsMap = new google.maps.Map(document.getElementById('hotelsMap'), {
+            center: { lat: 31.95, lng: 35.93 },
+            zoom: 12,
+            styles: [
+                { featureType: 'poi.business', stylers: [{ visibility: 'off' }] },
+                { featureType: 'transit', stylers: [{ visibility: 'off' }] }
+            ],
+            mapTypeControl: true,
+            streetViewControl: false,
+            fullscreenControl: true
+        });
+
+        getUserLocation();
+    }
+
+    function getUserLocation() {
+        if (!navigator.geolocation) {
+            showError(isArabic ? 'المتصفح لا يدعم تحديد الموقع.' : 'Geolocation is not supported by your browser.');
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                userLat = position.coords.latitude;
+                userLng = position.coords.longitude;
+                onLocationSuccess();
+            },
+            function(error) {
+                var msg = isArabic ? 'فشل تحديد الموقع. ' : 'Location access failed. ';
+                switch (error.code) {
+                    case error.PERMISSION_DENIED:
+                        msg += isArabic ? 'يرجى السماح بالوصول للموقع.' : 'Please allow location access.';
+                        break;
+                    case error.POSITION_UNAVAILABLE:
+                        msg += isArabic ? 'معلومات الموقع غير متوفرة.' : 'Location info unavailable.';
+                        break;
+                    case error.TIMEOUT:
+                        msg += isArabic ? 'انتهت مهلة الطلب.' : 'Request timed out.';
+                        break;
+                }
+                showError(msg);
+            },
+            { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+    }
+
+    function onLocationSuccess() {
+        document.getElementById('statusLoading').style.display = 'none';
+        document.getElementById('statusSuccess').style.display = 'flex';
+        document.getElementById('statusSuccessMsg').textContent = isArabic
+            ? 'تم تحديد موقعك — جارٍ البحث عن فنادق...'
+            : 'Location found — searching for hotels...';
+
+        hotelsMap.setCenter({ lat: userLat, lng: userLng });
+        hotelsMap.setZoom(14);
+
+        if (userMarker) userMarker.setMap(null);
+        userMarker = new google.maps.Marker({
+            position: { lat: userLat, lng: userLng },
+            map: hotelsMap,
+            title: isArabic ? 'موقعك' : 'Your Location',
+            icon: {
+                path: google.maps.SymbolPath.CIRCLE,
+                scale: 10,
+                fillColor: '#4285F4',
+                fillOpacity: 1,
+                strokeColor: '#fff',
+                strokeWeight: 3,
+            },
+            zIndex: 999
+        });
+
+        fetchNearbyHotels();
+    }
+
+    function showError(msg) {
+        document.getElementById('statusLoading').style.display = 'none';
+        document.getElementById('statusError').style.display = 'flex';
+        document.getElementById('statusErrorMsg').textContent = msg;
+    }
+
+    function retryLocation() {
+        document.getElementById('statusError').style.display = 'none';
+        document.getElementById('statusLoading').style.display = 'flex';
+        getUserLocation();
+    }
+
+    function changeRadius(val) {
+        currentRadius = parseInt(val);
+        if (userLat && userLng) {
+            fetchNearbyHotels();
+        }
+    }
+
+    function fetchNearbyHotels() {
+        var url = API_BASE + 'api/hotels.php?lat=' + userLat + '&lng=' + userLng + '&radius=' + currentRadius;
+
+        App.apiCall(url).then(function(data) {
+            if (data.success) {
+                document.getElementById('statusSuccessMsg').textContent = isArabic
+                    ? 'تم العثور على ' + data.count + ' فندق بالقرب منك'
+                    : 'Found ' + data.count + ' hotels near you';
+                renderHotels(data.hotels);
+            } else {
+                showError(data.message || 'Failed to load hotels');
+            }
+        }).catch(function(err) {
+            console.error('Hotels fetch error:', err);
+            showError(isArabic ? 'خطأ في تحميل الفنادق.' : 'Error loading hotels.');
+        });
+    }
+
+    function renderHotels(hotels) {
+        hotelMarkers.forEach(function(m) { m.setMap(null); });
+        hotelMarkers = [];
+
+        var countEl = document.getElementById('hotelsCount');
+        var countText = document.getElementById('hotelsCountText');
+        if (hotels.length > 0) {
+            countEl.style.display = 'block';
+            countText.textContent = isArabic
+                ? hotels.length + ' فندق تم العثور عليه'
+                : hotels.length + ' hotels found';
+        } else {
+            countEl.style.display = 'none';
+        }
+
+        var listEl = document.getElementById('hotelsList');
+
+        if (hotels.length === 0) {
+            listEl.innerHTML = '<div class="hotels-placeholder">'
+                + '<i class="fas fa-search"></i>'
+                + '<p>' + (isArabic ? 'لم يتم العثور على فنادق في هذا النطاق. حاول زيادة النطاق.' : 'No hotels found in this range. Try increasing the radius.') + '</p>'
+                + '</div>';
+            return;
+        }
+
+        var html = '';
+        hotels.forEach(function(hotel, idx) {
+            var stars = '';
+            if (hotel.rating) {
+                stars = '<span class="hotel-rating"><i class="fas fa-star"></i> ' + hotel.rating;
+                if (hotel.user_ratings_total) {
+                    stars += ' <small>(' + hotel.user_ratings_total + ')</small>';
+                }
+                stars += '</span>';
+            }
+
+            var priceStr = '';
+            if (hotel.price_level !== null && hotel.price_level !== undefined) {
+                priceStr = '<span class="price-level">' + '$'.repeat(hotel.price_level) + '</span>';
+            }
+
+            var openStr = '';
+            if (hotel.open_now === true) {
+                openStr = '<span class="hotel-open open">' + (isArabic ? 'مفتوح' : 'Open') + '</span>';
+            } else if (hotel.open_now === false) {
+                openStr = '<span class="hotel-open closed">' + (isArabic ? 'مغلق' : 'Closed') + '</span>';
+            }
+
+            var photoHtml = hotel.photo
+                ? '<img class="hotel-photo" src="' + hotel.photo + '" alt="' + App.sanitize(hotel.name) + '" loading="lazy">'
+                : '<div class="hotel-photo-placeholder"><i class="fas fa-hotel"></i></div>';
+
+            var dirUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + hotel.lat + ',' + hotel.lng;
+            var uberUrl = 'https://m.uber.com/ul/?action=setPickup&pickup=my_location'
+                + '&dropoff[latitude]=' + hotel.lat
+                + '&dropoff[longitude]=' + hotel.lng
+                + '&dropoff[nickname]=' + encodeURIComponent(hotel.name);
+
+            html += '<div class="hotel-card" id="hotel-' + idx + '" onclick="focusHotel(' + idx + ', ' + hotel.lat + ', ' + hotel.lng + ')">'
+                + photoHtml
+                + '<div class="hotel-info">'
+                + '<h4>' + App.sanitize(hotel.name) + '</h4>'
+                + '<div class="hotel-address">' + App.sanitize(hotel.address) + '</div>'
+                + '<div class="hotel-meta">'
+                + stars + priceStr
+                + '<span class="hotel-distance"><i class="fas fa-location-arrow"></i> ' + hotel.distance + ' km</span>'
+                + openStr
+                + '</div>'
+                + '<div class="hotel-actions">'
+                + '<a href="' + dirUrl + '" target="_blank" class="btn-directions" onclick="event.stopPropagation()"><i class="fas fa-directions"></i> ' + (isArabic ? 'الاتجاهات' : 'Directions') + '</a>'
+                + '<a href="' + uberUrl + '" target="_blank" class="btn-uber" onclick="event.stopPropagation()"><i class="fas fa-car"></i> ' + (isArabic ? 'أوبر' : 'Uber') + '</a>'
+                + '</div>'
+                + '</div>'
+                + '</div>';
+
+            // Map marker
+            var marker = new google.maps.Marker({
+                position: { lat: hotel.lat, lng: hotel.lng },
+                map: hotelsMap,
+                title: hotel.name,
+                icon: {
+                    url: 'https://maps.google.com/mapfiles/ms/icons/blue-dot.png',
+                    scaledSize: new google.maps.Size(34, 34)
+                },
+                animation: google.maps.Animation.DROP
+            });
+
+            var infoHtml = '<div style="max-width:240px;font-family:Poppins,sans-serif;' + (isArabic ? 'direction:rtl;text-align:right;' : '') + '">'
+                + (hotel.photo ? '<img src="' + hotel.photo + '" style="width:100%;height:100px;object-fit:cover;border-radius:8px;margin-bottom:8px;" alt="' + App.sanitize(hotel.name) + '">' : '')
+                + '<h3 style="margin:0 0 4px;font-size:0.95rem;">' + App.sanitize(hotel.name) + '</h3>'
+                + '<p style="font-size:0.8rem;color:#666;margin:0 0 4px;">' + App.sanitize(hotel.address) + '</p>'
+                + (hotel.rating ? '<p style="font-size:0.82rem;color:#F39C12;margin:0 0 6px;">★ ' + hotel.rating + '</p>' : '')
+                + '<div style="display:flex;gap:10px;">'
+                + '<a href="' + dirUrl + '" target="_blank" style="color:#C0392B;font-size:0.82rem;font-weight:600;">' + (isArabic ? 'الاتجاهات' : 'Directions') + '</a>'
+                + '<a href="' + uberUrl + '" target="_blank" style="color:#000;font-size:0.82rem;font-weight:600;"><i class="fas fa-car"></i> ' + (isArabic ? 'أوبر' : 'Uber') + '</a>'
+                + '</div></div>';
+
+            var infoWindow = new google.maps.InfoWindow({ content: infoHtml });
+
+            marker.addListener('click', function() {
+                if (activeHotelInfoWindow) activeHotelInfoWindow.close();
+                infoWindow.open(hotelsMap, marker);
+                activeHotelInfoWindow = infoWindow;
+                hotelsMap.panTo(marker.getPosition());
+
+                document.querySelectorAll('.hotel-card').forEach(function(c){ c.classList.remove('active'); });
+                var card = document.getElementById('hotel-' + idx);
+                if (card) {
+                    card.classList.add('active');
+                    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            });
+
+            marker.hotelIndex = idx;
+            hotelMarkers.push(marker);
+        });
+
+        listEl.innerHTML = html;
+
+        var bounds = new google.maps.LatLngBounds();
+        bounds.extend({ lat: userLat, lng: userLng });
+        hotelMarkers.forEach(function(m) { bounds.extend(m.getPosition()); });
+        hotelsMap.fitBounds(bounds);
+    }
+
+    function focusHotel(idx, lat, lng) {
+        hotelsMap.panTo({ lat: lat, lng: lng });
+        hotelsMap.setZoom(16);
+
+        if (hotelMarkers[idx]) {
+            google.maps.event.trigger(hotelMarkers[idx], 'click');
+        }
+
+        document.querySelectorAll('.hotel-card').forEach(function(c) { c.classList.remove('active'); });
+        var card = document.getElementById('hotel-' + idx);
+        if (card) card.classList.add('active');
+    }
+    </script>
+</body>
+</html>

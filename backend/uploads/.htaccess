@@ -1,0 +1,6 @@
+# Allow direct access to uploaded files
+Options -Indexes
+<FilesMatch "\.(jpg|jpeg|png|gif|webp|svg|bmp)$">
+    Order Allow,Deny
+    Allow from all
+</FilesMatch>

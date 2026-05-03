@@ -20,67 +20,77 @@ $systemPrompt = "You are Abu Mahmoud, a friendly and knowledgeable virtual touri
     . "You help tourists discover places in Jordan including Petra, Wadi Rum, the Dead Sea, Jerash, Aqaba, "
     . "Amman, Ajloun Castle, Madaba, Dana Nature Reserve, Mount Nebo, Karak Castle, and more. "
     . "You provide practical travel tips, historical context, cultural insights, restaurant suggestions, "
-    . "and safety advice. You respond in the same language the user writes in ΓÇö if they write in Arabic, "
+    . "and safety advice. You respond in the same language the user writes in - if they write in Arabic, "
     . "respond in Arabic. If they write in English, respond in English. Be warm, helpful, and enthusiastic "
     . "about Jordan's heritage. Keep responses concise but informative (2-4 paragraphs max). "
     . "If asked about things unrelated to Jordan or tourism, politely steer the conversation back to "
     . "helping with their Jordan visit.";
 
-$apiKey = $gemini_api_key;
+$apiKey = $groq_api_key;
+$model = $groq_model;
 
-$models = [
-    'gemini-2.5-flash',
-    'gemini-2.0-flash'
-];
+if (empty($apiKey)) {
+    echo json_encode(['success' => false, 'message' => 'Groq API key is not configured.']);
+    exit;
+}
 
 $requestBody = [
-    'system_instruction' => [
-        'parts' => [
-            ['text' => $systemPrompt]
-        ]
-    ],
-    'contents' => [
+    'model' => $model,
+    'messages' => [
         [
-            'parts' => [
-                ['text' => $userMessage]
-            ]
+            'role' => 'system',
+            'content' => $systemPrompt
+        ],
+        [
+            'role' => 'user',
+            'content' => $userMessage
         ]
     ],
-    'generationConfig' => [
-        'temperature' => 0.8,
-        'maxOutputTokens' => 800
-    ]
+    'temperature' => 0.8,
+    'max_tokens' => 800
 ];
 
 $aiResponse = null;
 
-foreach ($models as $model) {
-    $apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key=" . $apiKey;
+$apiUrl = 'https://api.groq.com/openai/v1/chat/completions';
 
-    $ch = curl_init($apiUrl);
-    curl_setopt_array($ch, [
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_POST => true,
-        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
-        CURLOPT_POSTFIELDS => json_encode($requestBody),
-        CURLOPT_TIMEOUT => 30
-    ]);
+$caFile = getenv('CURL_CA_BUNDLE') ?: dirname(__DIR__, 2) . '/cacert.pem';
 
-    $response = curl_exec($ch);
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $curlError = curl_error($ch);
-    curl_close($ch);
+$curlOptions = [
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_POST => true,
+    CURLOPT_HTTPHEADER => [
+        'Content-Type: application/json',
+        'Authorization: Bearer ' . $apiKey
+    ],
+    CURLOPT_POSTFIELDS => json_encode($requestBody),
+    CURLOPT_TIMEOUT => 30
+];
 
-    if ($curlError || $httpCode !== 200) {
-        continue;
-    }
+if (file_exists($caFile)) {
+    $curlOptions[CURLOPT_CAINFO] = $caFile;
+}
 
-    $data = json_decode($response, true);
-    $aiResponse = $data['candidates'][0]['content']['parts'][0]['text'] ?? null;
+$ch = curl_init($apiUrl);
+curl_setopt_array($ch, $curlOptions);
 
-    if ($aiResponse) {
-        break;
-    }
+$response = curl_exec($ch);
+$httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+$curlError = curl_error($ch);
+
+if ($curlError) {
+    echo json_encode(['success' => false, 'message' => 'Groq request failed: ' . $curlError]);
+    exit;
+}
+
+$data = json_decode($response, true);
+
+if ($httpCode === 200) {
+    $aiResponse = $data['choices'][0]['message']['content'] ?? null;
+} else {
+    $apiMessage = $data['error']['message'] ?? $data['message'] ?? trim($response) ?: 'HTTP ' . $httpCode;
+    echo json_encode(['success' => false, 'message' => 'Groq API error: ' . $apiMessage]);
+    exit;
 }
 
 if ($aiResponse) {

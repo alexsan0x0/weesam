@@ -136,12 +136,14 @@
             + '<div class="form-row"><div class="form-group"><label>' + t('City (English)') + '</label><input type="text" id="placeCity"></div>'
             + '<div class="form-group"><label>' + t('City (Arabic)') + '</label><input type="text" id="placeCityAr" dir="rtl"></div></div>'
             + '<div class="form-group"><label>' + t('Category (Arabic)') + '</label><input type="text" id="placeCategoryAr" dir="rtl"></div>'
-            + '<div class="form-row"><div class="form-group"><label>' + t('Latitude') + '</label><input type="number" id="placeLat" step="0.0001"></div>'
-            + '<div class="form-group"><label>' + t('Longitude') + '</label><input type="number" id="placeLng" step="0.0001"></div></div>'
+            + '<div class="form-group"><label>' + t('Location Map Picker') + '</label><div id="adminMapPicker" style="width:100%;height:300px;border-radius:var(--radius-sm);background:#eee;border:1px solid var(--border);"></div><small style="color:var(--text-light);">' + t('Click or drag on the map to set coordinates.') + '</small></div>'
+            + '<div class="form-row"><div class="form-group"><label>' + t('Latitude') + '</label><input type="number" id="placeLat" step="0.000001"></div>'
+            + '<div class="form-group"><label>' + t('Longitude') + '</label><input type="number" id="placeLng" step="0.000001"></div></div>'
             + '<div class="form-row"><div class="form-group"><label>' + t('Year Established') + '</label><input type="number" id="placeYear"></div>'
             + '<div class="form-group"><label>' + t('Era') + '</label><input type="text" id="placeEra"></div></div>'
             + '<div class="form-group"><label>' + t('Era (Arabic)') + '</label><input type="text" id="placeEraAr" dir="rtl"></div>'
-            + '<div class="form-group"><label>' + t('Image URL') + '</label><input type="url" id="placeImage"></div>'
+            + '<div class="form-group"><label>' + t('Upload Image') + '</label><input type="file" id="placeImageFile" accept="image/*" onchange="uploadPlaceImage(this)"><div id="uploadStatus" style="font-size:0.8rem;margin-top:4px;color:var(--text-light);"></div></div>'
+            + '<div class="form-group"><label>' + t('Image URL') + '</label><input type="text" id="placeImage" placeholder="' + t('Auto-filled after upload, or paste URL') + '"></div>'
             + '<div class="form-group"><label>' + t('Description (English)') + '</label><textarea id="placeDesc" rows="3" style="width:100%; padding:12px; border:1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-light); color: var(--text-dark); font-size: 0.92rem; resize: vertical;"></textarea></div>'
             + '<div class="form-group"><label>' + t('Description (Arabic)') + '</label><textarea id="placeDescAr" rows="3" dir="rtl" style="width:100%; padding:12px; border:1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-light); color: var(--text-dark); font-size: 0.92rem; resize: vertical;"></textarea></div>'
             + '<div class="modal-actions"><button type="button" class="btn-cancel" onclick="closePlaceModal()">' + t('Cancel') + '</button>'
@@ -219,6 +221,7 @@
         document.getElementById('placeOriginalId').value = '';
         document.getElementById('placeId').readOnly = false;
         document.getElementById('placeModal').classList.add('show');
+        initMapInModal(31.9539, 35.9106); // Default Amman coordinates
         bindPlaceFormSubmit();
     }
 
@@ -247,6 +250,7 @@
         document.getElementById('placeDesc').value = p.description || '';
         document.getElementById('placeDescAr').value = p.description_ar || '';
         document.getElementById('placeModal').classList.add('show');
+        initMapInModal(p.lat, p.lng);
         bindPlaceFormSubmit();
     }
 
@@ -396,11 +400,99 @@
         });
     }
 
+    // Image upload handler
+    function uploadPlaceImage(input) {
+        var statusEl = document.getElementById('uploadStatus');
+        if (!input.files || !input.files[0]) return;
+
+        statusEl.textContent = I18N.t('Uploading...');
+        statusEl.style.color = '#F39C12';
+
+        var formData = new FormData();
+        formData.append('action', 'upload_image');
+        formData.append('image', input.files[0]);
+
+        fetch(API_BASE + 'api/admin.php', {
+            method: 'POST',
+            credentials: 'same-origin',
+            body: formData
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.success) {
+                document.getElementById('placeImage').value = data.url;
+                statusEl.textContent = I18N.t('Uploaded successfully!');
+                statusEl.style.color = '#27AE60';
+            } else {
+                statusEl.textContent = data.message || I18N.t('Upload failed.');
+                statusEl.style.color = '#E74C3C';
+            }
+        })
+        .catch(function() {
+            statusEl.textContent = I18N.t('Upload error. Please try again.');
+            statusEl.style.color = '#E74C3C';
+        });
+    }
+
+    // Map Modal picker
+    var adminPickerMap = null;
+    var adminPickerMarker = null;
+    function initMapInModal(lat, lng) {
+        var mapEl = document.getElementById('adminMapPicker');
+        if (!mapEl || typeof google === 'undefined') return;
+        var centerPos = { lat: parseFloat(lat) || 31.9539, lng: parseFloat(lng) || 35.9106 };
+
+        if (adminPickerMap && adminPickerMap.getDiv() !== mapEl) {
+            adminPickerMap = null;
+        }
+
+        if (!adminPickerMap) {
+            adminPickerMap = new google.maps.Map(mapEl, {
+                center: centerPos,
+                zoom: 12,
+                streetViewControl: false
+            });
+            adminPickerMarker = new google.maps.Marker({
+                position: centerPos,
+                map: adminPickerMap,
+                draggable: true
+            });
+            function updateInputs(pos) {
+                document.getElementById('placeLat').value = pos.lat().toFixed(6);
+                document.getElementById('placeLng').value = pos.lng().toFixed(6);
+            }
+            google.maps.event.addListener(adminPickerMap, 'click', function(e) {
+                adminPickerMarker.setPosition(e.latLng);
+                updateInputs(e.latLng);
+            });
+            google.maps.event.addListener(adminPickerMarker, 'dragend', function(e) {
+                updateInputs(e.latLng);
+            });
+        } else {
+            adminPickerMap.setCenter(centerPos);
+            adminPickerMarker.setPosition(centerPos);
+        }
+        
+        setTimeout(function() {
+            google.maps.event.trigger(adminPickerMap, "resize");
+            adminPickerMap.setCenter(centerPos);
+        }, 300);
+    }
+
     // Init
     App.init(function() {
         if (!App.requireAdmin()) return;
         document.title = I18N.t('Admin Panel') + ' - Dalili';
         renderAdmin();
+
+        var config = App.getConfig();
+        if (config && config.googleMapsApiKey) {
+            var script = document.createElement('script');
+            script.src = 'https://maps.googleapis.com/maps/api/js?key=' + config.googleMapsApiKey;
+            script.async = true;
+            script.defer = true;
+            document.body.appendChild(script);
+        }
     });
     </script>
 </body>

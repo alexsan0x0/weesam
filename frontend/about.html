@@ -1,15 +1,21 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" dir="ltr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>About - Dalili</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="stylesheet" href="css/style.css">
-</head>
-<body>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
     <div id="site-header"></div>
     <div id="page-content"></div>
     <div id="site-footer"></div>
@@ -20,77 +26,190 @@
     <script src="js/components.js"></script>
     <script src="js/main.js"></script>
     <script>
-    App.init(function() {
+      App.init(function () {
         var t = I18N.t;
-        document.title = t('About', 'حول') + ' - Dalili';
+        document.title = t("About", "حول") + " - Dalili";
 
-        document.getElementById('page-content').innerHTML =
-            '<div class="about-hero"><h1>' + t('About Dalili') + '</h1>'
-            + '<p>' + t('An intelligent tourism platform built to help visitors discover the beauty of Jordan') + '</p></div>'
-
-            + '<section class="about-section" style="background: var(--bg-cream);"><div class="about-content">'
-            + '<h2>' + t('What is Dalili?') + '</h2>'
-            + '<p>' + t('Dalili (meaning "My Guide" in Arabic) is a web-based tourism platform designed to enhance visitors\' experiences in Jordan. The platform provides an interactive map with detailed information about tourist attractions, an AI-powered virtual assistant named "Abu Mahmoud," and a secure, user-friendly interface.') + '</p>'
-            + '<p>' + t('The project was developed as a graduation project at Mutah University, Faculty of Information Technology. It aims to solve the problem of fragmented tourism information by providing a single, intelligent platform where tourists can explore attractions, get directions, receive personalized recommendations, and interact with an AI assistant in both Arabic and English.') + '</p>'
-            + '<p>' + t('Dalili integrates Google Maps API for geographic visualization and navigation, and Google Gemini AI for natural-language processing to power the Abu Mahmoud virtual assistant. The platform is built with modern web technologies and follows security best practices to protect user data.') + '</p>'
-            + '</div></section>'
-
-            + '<section class="about-section" style="background: var(--bg-light);"><div class="about-content">'
-            + '<h2>' + t('Technology Stack') + '</h2>'
-            + '<p>' + t('Built using modern and reliable web technologies chosen for performance, security, and ease of integration.') + '</p>'
-            + '<div class="tech-stack">'
-            + '<div class="tech-item"><i class="fab fa-html5"></i><h4>HTML5</h4><p>' + t('Semantic page structure') + '</p></div>'
-            + '<div class="tech-item"><i class="fab fa-css3-alt"></i><h4>CSS3</h4><p>' + t('Responsive styling and layout') + '</p></div>'
-            + '<div class="tech-item"><i class="fab fa-js-square"></i><h4>JavaScript</h4><p>' + t('Interactive UI and API calls') + '</p></div>'
-            + '<div class="tech-item"><i class="fab fa-php"></i><h4>PHP</h4><p>' + t('Server-side logic and security') + '</p></div>'
-            + '<div class="tech-item"><i class="fas fa-map-marked-alt"></i><h4>' + t('Google Maps API') + '</h4><p>' + t('Interactive maps and navigation') + '</p></div>'
-            + '<div class="tech-item"><i class="fas fa-brain"></i><h4>' + t('Gemini AI API') + '</h4><p>' + t('AI assistant and recommendations') + '</p></div>'
-            + '<div class="tech-item"><i class="fas fa-database"></i><h4>PostgreSQL</h4><p>' + t('User data and favorites storage') + '</p></div>'
-            + '<div class="tech-item"><i class="fas fa-lock"></i><h4>' + t('HTTPS / Security') + '</h4><p>' + t('Secure data transmission') + '</p></div>'
-            + '</div></div></section>'
-
-            + '<section class="about-section" style="background: var(--bg-cream);"><div class="about-content">'
-            + '<h2>' + t('Key Features') + '</h2>'
-            + '<div class="features-grid" style="margin-top: 20px;">'
-            + '<div class="feature-card"><div class="feature-icon map-icon"><i class="fas fa-search-location"></i></div><h3>' + t('Search & Filter') + '</h3><p>' + t('Find attractions by name, category, or proximity. Filter results to match your interests.') + '</p></div>'
-            + '<div class="feature-card"><div class="feature-icon ai-icon"><i class="fas fa-comments"></i></div><h3>' + t('Bilingual AI Chat') + '</h3><p>' + t('Abu Mahmoud speaks Arabic and English, offering travel advice and cultural insights.') + '</p></div>'
-            + '<div class="feature-card"><div class="feature-icon secure-icon"><i class="fas fa-heart"></i></div><h3>' + t('Save Favorites') + '</h3><p>' + t('Create an account and save your favorite destinations for quick access later.') + '</p></div>'
-            + '<div class="feature-card"><div class="feature-icon lang-icon"><i class="fas fa-mobile-alt"></i></div><h3>' + t('Responsive Design') + '</h3><p>' + t('Works seamlessly on desktops, tablets, and mobile phones.') + '</p></div>'
-            + '</div></div></section>'
-
-            + '<section class="about-section" style="background: var(--bg-light);"><div class="about-content text-center">'
-            + '<h2>' + t('Our Team') + '</h2>'
-            + '<p>' + t('Developed by students at the Faculty of Information Technology, Mutah University') + '</p>'
-            + '<div class="team-grid">'
-            + '<div class="team-card"><div class="team-avatar"><i class="fas fa-user"></i></div><h4>' + t('Wesam Abu-Nsair') + '</h4><p class="team-role">' + t('Project Manager & Developer') + '</p><p class="team-id">420222212507 — ' + t('Information Security') + '</p></div>'
-            + '<div class="team-card"><div class="team-avatar"><i class="fas fa-user"></i></div><h4>' + t('Abdalrahman Al-Majali') + '</h4><p class="team-role">' + t('Backend Developer') + '</p><p class="team-id">120222212047 — ' + t('Information Security') + '</p></div>'
-            + '<div class="team-card"><div class="team-avatar"><i class="fas fa-user"></i></div><h4>' + t('Shahd Al-Salman') + '</h4><p class="team-role">' + t('Frontend Developer & UI/UX') + '</p><p class="team-id">120222211048 — ' + t('Computer Science') + '</p></div>'
-            + '<div class="team-card"><div class="team-avatar"><i class="fas fa-user"></i></div><h4>' + t('Esra\\\'a Al-Masoud') + '</h4><p class="team-role">' + t('QA & Content Specialist') + '</p><p class="team-id">120222211007 — ' + t('Computer Science') + '</p></div>'
-            + '</div></div></section>'
-
-            + '<section class="about-section text-center" style="background: var(--bg-cream);"><div class="about-content">'
-            + '<h2>' + t('Supervised By') + '</h2>'
-            + '<div class="team-card" style="max-width: 320px; margin: 20px auto;">'
-            + '<div class="team-avatar" style="background: linear-gradient(135deg, var(--secondary), var(--secondary-light));"><i class="fas fa-chalkboard-teacher"></i></div>'
-            + '<h4>' + t('Prof Ahmad S. Tarawneh') + '</h4>'
-            + '<p class="team-role">' + t('Project Supervisor') + '</p>'
-            + '<p class="team-id">' + t('Faculty of Information Technology, Mutah University') + '</p>'
-            + '</div></div></section>';
+        document.getElementById("page-content").innerHTML =
+          '<div class="about-hero"><h1>' +
+          t("About Dalili") +
+          "</h1>" +
+          "<p>" +
+          t(
+            "An intelligent tourism platform built to help visitors discover the beauty of Jordan",
+          ) +
+          "</p></div>" +
+          '<section class="about-section" style="background: var(--bg-cream);"><div class="about-content">' +
+          "<h2>" +
+          t("What is Dalili?") +
+          "</h2>" +
+          "<p>" +
+          t(
+            'Dalili (meaning "My Guide" in Arabic) is a web-based tourism platform designed to enhance visitors\' experiences in Jordan. The platform provides an interactive map with detailed information about tourist attractions, an AI-powered virtual assistant named "Abu Mahmoud," and a secure, user-friendly interface.',
+          ) +
+          "</p>" +
+          "<p>" +
+          t(
+            "The project was developed as a graduation project at Mutah University, Faculty of Information Technology. It aims to solve the problem of fragmented tourism information by providing a single, intelligent platform where tourists can explore attractions, get directions, receive personalized recommendations, and interact with an AI assistant in both Arabic and English.",
+          ) +
+          "</p>" +
+          "<p>" +
+          t(
+            "Dalili integrates Google Maps API for geographic visualization and navigation, and Groq AI for natural-language processing to power the Abu Mahmoud virtual assistant. The platform is built with modern web technologies and follows security best practices to protect user data.",
+          ) +
+          "</p>" +
+          "</div></section>" +
+          '<section class="about-section" style="background: var(--bg-light);"><div class="about-content">' +
+          "<h2>" +
+          t("Technology Stack") +
+          "</h2>" +
+          "<p>" +
+          t(
+            "Built using modern and reliable web technologies chosen for performance, security, and ease of integration.",
+          ) +
+          "</p>" +
+          '<div class="tech-stack">' +
+          '<div class="tech-item"><i class="fab fa-html5"></i><h4>HTML5</h4><p>' +
+          t("Semantic page structure") +
+          "</p></div>" +
+          '<div class="tech-item"><i class="fab fa-css3-alt"></i><h4>CSS3</h4><p>' +
+          t("Responsive styling and layout") +
+          "</p></div>" +
+          '<div class="tech-item"><i class="fab fa-js-square"></i><h4>JavaScript</h4><p>' +
+          t("Interactive UI and API calls") +
+          "</p></div>" +
+          '<div class="tech-item"><i class="fab fa-php"></i><h4>PHP</h4><p>' +
+          t("Server-side logic and security") +
+          "</p></div>" +
+          '<div class="tech-item"><i class="fas fa-map-marked-alt"></i><h4>' +
+          t("Google Maps API") +
+          "</h4><p>" +
+          t("Interactive maps and navigation") +
+          "</p></div>" +
+          '<div class="tech-item"><i class="fas fa-brain"></i><h4>' +
+          t("Groq AI API") +
+          "</h4><p>" +
+          t("AI assistant and recommendations") +
+          "</p></div>" +
+          '<div class="tech-item"><i class="fas fa-database"></i><h4>PostgreSQL</h4><p>' +
+          t("User data and favorites storage") +
+          "</p></div>" +
+          '<div class="tech-item"><i class="fas fa-lock"></i><h4>' +
+          t("HTTPS / Security") +
+          "</h4><p>" +
+          t("Secure data transmission") +
+          "</p></div>" +
+          "</div></div></section>" +
+          '<section class="about-section" style="background: var(--bg-cream);"><div class="about-content">' +
+          "<h2>" +
+          t("Key Features") +
+          "</h2>" +
+          '<div class="features-grid" style="margin-top: 20px;">' +
+          '<div class="feature-card"><div class="feature-icon map-icon"><i class="fas fa-search-location"></i></div><h3>' +
+          t("Search & Filter") +
+          "</h3><p>" +
+          t(
+            "Find attractions by name, category, or proximity. Filter results to match your interests.",
+          ) +
+          "</p></div>" +
+          '<div class="feature-card"><div class="feature-icon ai-icon"><i class="fas fa-comments"></i></div><h3>' +
+          t("Bilingual AI Chat") +
+          "</h3><p>" +
+          t(
+            "Abu Mahmoud speaks Arabic and English, offering travel advice and cultural insights.",
+          ) +
+          "</p></div>" +
+          '<div class="feature-card"><div class="feature-icon secure-icon"><i class="fas fa-heart"></i></div><h3>' +
+          t("Save Favorites") +
+          "</h3><p>" +
+          t(
+            "Create an account and save your favorite destinations for quick access later.",
+          ) +
+          "</p></div>" +
+          '<div class="feature-card"><div class="feature-icon lang-icon"><i class="fas fa-mobile-alt"></i></div><h3>' +
+          t("Responsive Design") +
+          "</h3><p>" +
+          t("Works seamlessly on desktops, tablets, and mobile phones.") +
+          "</p></div>" +
+          "</div></div></section>" +
+          '<section class="about-section" style="background: var(--bg-light);"><div class="about-content text-center">' +
+          "<h2>" +
+          t("Our Team") +
+          "</h2>" +
+          "<p>" +
+          t(
+            "Developed by students at the Faculty of Information Technology, Mutah University",
+          ) +
+          "</p>" +
+          '<div class="team-grid">' +
+          '<div class="team-card"><div class="team-avatar"><i class="fas fa-user"></i></div><h4>' +
+          t("Wesam Abu-Nsair") +
+          '</h4><p class="team-role">' +
+          t("Project Manager & Developer") +
+          '</p><p class="team-id">420222212507 — ' +
+          t("Information Security") +
+          "</p></div>" +
+          '<div class="team-card"><div class="team-avatar"><i class="fas fa-user"></i></div><h4>' +
+          t("Abdalrahman Al-Majali") +
+          '</h4><p class="team-role">' +
+          t("Backend Developer") +
+          '</p><p class="team-id">120222212047 — ' +
+          t("Information Security") +
+          "</p></div>" +
+          '<div class="team-card"><div class="team-avatar"><i class="fas fa-user"></i></div><h4>' +
+          t("Shahd Al-Salman") +
+          '</h4><p class="team-role">' +
+          t("Frontend Developer & UI/UX") +
+          '</p><p class="team-id">120222211048 — ' +
+          t("Computer Science") +
+          "</p></div>" +
+          '<div class="team-card"><div class="team-avatar"><i class="fas fa-user"></i></div><h4>' +
+          t("Esra\\'a Al-Masoud") +
+          '</h4><p class="team-role">' +
+          t("QA & Content Specialist") +
+          '</p><p class="team-id">120222211007 — ' +
+          t("Computer Science") +
+          "</p></div>" +
+          "</div></div></section>" +
+          '<section class="about-section text-center" style="background: var(--bg-cream);"><div class="about-content">' +
+          "<h2>" +
+          t("Supervised By") +
+          "</h2>" +
+          '<div class="team-card" style="max-width: 320px; margin: 20px auto;">' +
+          '<div class="team-avatar" style="background: linear-gradient(135deg, var(--secondary), var(--secondary-light));"><i class="fas fa-chalkboard-teacher"></i></div>' +
+          "<h4>" +
+          t("Prof Ahmad S. Tarawneh") +
+          "</h4>" +
+          '<p class="team-role">' +
+          t("Project Supervisor") +
+          "</p>" +
+          '<p class="team-id">' +
+          t("Faculty of Information Technology, Mutah University") +
+          "</p>" +
+          "</div></div></section>";
 
         // Animations
-        var observer = new IntersectionObserver(function(entries) {
-            entries.forEach(function(entry) {
-                if (entry.isIntersecting) { entry.target.style.opacity = '1'; entry.target.style.transform = 'translateY(0)'; }
+        var observer = new IntersectionObserver(
+          function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                entry.target.style.opacity = "1";
+                entry.target.style.transform = "translateY(0)";
+              }
             });
-        }, { threshold: 0.15, rootMargin: '0px 0px -50px 0px' });
+          },
+          { threshold: 0.15, rootMargin: "0px 0px -50px 0px" },
+        );
 
-        document.querySelectorAll('.feature-card, .team-card, .tech-item').forEach(function(el) {
-            el.style.opacity = '0';
-            el.style.transform = 'translateY(20px)';
-            el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+        document
+          .querySelectorAll(".feature-card, .team-card, .tech-item")
+          .forEach(function (el) {
+            el.style.opacity = "0";
+            el.style.transform = "translateY(20px)";
+            el.style.transition = "opacity 0.5s ease, transform 0.5s ease";
             observer.observe(el);
-        });
-    });
+          });
+      });
     </script>
-</body>
+  </body>
 </html>

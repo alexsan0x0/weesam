@@ -16,6 +16,25 @@ if (strpos($uri, '/api/') === 0) {
     }
 }
 
+// 1.5 Uploaded files → backend/uploads/
+if (strpos($uri, '/uploads/') === 0) {
+    $uploadFile = __DIR__ . '/backend' . $uri;
+    if (is_file($uploadFile)) {
+        $ext = strtolower(pathinfo($uploadFile, PATHINFO_EXTENSION));
+        $imgMimes = [
+            'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg',
+            'png' => 'image/png', 'gif' => 'image/gif',
+            'webp' => 'image/webp', 'svg' => 'image/svg+xml',
+        ];
+        if (isset($imgMimes[$ext])) {
+            header('Content-Type: ' . $imgMimes[$ext]);
+            header('Cache-Control: public, max-age=86400');
+            readfile($uploadFile);
+            return true;
+        }
+    }
+}
+
 // 2. Static assets (css, js, data, images)
 $frontendFile = __DIR__ . '/frontend' . $uri;
 if (is_file($frontendFile)) {

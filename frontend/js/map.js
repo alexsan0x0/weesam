@@ -69,13 +69,19 @@ function renderMarkers(places) {
         });
 
         var dirText = isArabic ? 'الاتجاهات &larr;' : 'Get Directions &rarr;';
+        var uberText = isArabic ? 'أوبر' : 'Uber';
+        var uberUrl = 'https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=' + place.lat + '&dropoff[longitude]=' + place.lng + '&dropoff[nickname]=' + encodeURIComponent(pName);
         var infoContent = '<div style="max-width:250px;font-family:Poppins,sans-serif;' + (isArabic ? 'direction:rtl;text-align:right;' : '') + '">'
-            + '<img src="' + place.image + '" style="width:100%;height:120px;object-fit:cover;border-radius:8px;margin-bottom:8px;" alt="' + pName + '">'  
+            + '<img src="' + place.image + '" style="width:100%;height:120px;object-fit:cover;border-radius:8px;margin-bottom:8px;cursor:pointer;" alt="' + pName + '" onclick="window.openImageViewer(this.src)">'  
             + '<h3 style="margin:0 0 4px;font-size:1rem;">' + pName + '</h3>'
             + '<p style="font-size:0.82rem;color:#666;margin:0 0 8px;">' + pCity + ' &bull; ' + pCategory + '</p>'
             + '<p style="font-size:0.82rem;color:#444;line-height:1.4;margin:0 0 8px;">' + pDesc.substring(0, 120) + '...</p>'
+            + '<div style="display:flex;gap:12px;align-items:center;">'
             + '<a href="https://www.google.com/maps/dir/?api=1&destination=' + place.lat + ',' + place.lng + '" target="_blank" '
             + 'style="color:#C0392B;font-size:0.85rem;font-weight:600;">' + dirText + '</a>'
+            + '<a href="' + uberUrl + '" target="_blank" '
+            + 'style="color:#000;font-size:0.85rem;font-weight:600;"><i class="fas fa-car"></i> ' + uberText + '</a>'
+            + '</div>'
             + '</div>';
 
         var infoWindow = new google.maps.InfoWindow({ content: infoContent });
@@ -140,10 +146,31 @@ function focusPlace(placeId) {
 function showPlaceDetail(place) {
     currentPlaceId = place.id;
     var detail = document.getElementById('placeDetail');
-    document.getElementById('detailName').textContent = getField(place, 'name');
+    var pName = getField(place, 'name');
+    document.getElementById('detailName').textContent = pName;
     document.getElementById('detailDesc').textContent = getField(place, 'description');
     document.getElementById('detailDirections').href =
         'https://www.google.com/maps/dir/?api=1&destination=' + place.lat + ',' + place.lng;
+    // Set Uber deep link
+    var uberLink = document.getElementById('detailUber');
+    if (uberLink) {
+        uberLink.href = 'https://m.uber.com/ul/?action=setPickup&pickup=my_location'
+            + '&dropoff[latitude]=' + place.lat
+            + '&dropoff[longitude]=' + place.lng
+            + '&dropoff[nickname]=' + encodeURIComponent(pName);
+    }
+    
+    // Process reviews section
+    var reviewFormContainer = document.getElementById('reviewFormContainer');
+    if (reviewFormContainer) {
+        if (App.isLoggedIn()) {
+            reviewFormContainer.style.display = 'block';
+        } else {
+            reviewFormContainer.style.display = 'none';
+        }
+    }
+    loadReviews(place.id);
+    
     detail.classList.add('show');
 }
 
@@ -241,3 +268,214 @@ function toggleFavorite() {
         alert(isArabic ? 'فشل الحفظ. يرجى المحاولة مرة أخرى.' : 'Failed to save. Please try again.');
     });
 }
+
+function loadReviews(placeId) {
+    var container = document.getElementById('detailReviewsList');
+    container.innerHTML = '<p style="color:#888; font-size:0.8rem;">' + (isArabic ? 'جاري التحميل...' : 'Loading reviews...') + '</p>';
+    
+    fetch(API_BASE + 'api/reviews.php?place_id=' + placeId)
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (!data.success) return;
+            if (data.reviews.length === 0) {
+                container.innerHTML = '<p style="color:#888; font-size:0.8rem; margin:0;">' + (isArabic ? 'لا توجد مراجعات بعد. كن أول من يراجع!' : 'No reviews yet. Be the first to review!') + '</p>';
+                return;
+            }
+            var html = '';
+            data.reviews.forEach(function(r) {
+                var starsHtml = '';
+                for (var i = 1; i <= 5; i++) {
+                    starsHtml += i <= r.rating ? '<i class="fas fa-star"></i>' : '<i class="far fa-star"></i>';
+                }
+                var imgsHtml = '';
+                if (r.images && r.images.length > 0) {
+                    imgsHtml = '<div style="margin-top:8px; display:flex; gap:8px; overflow-x:auto;">';
+                    r.images.forEach(function(img) {
+                        imgsHtml += '<img src="' + img + '" style="height:60px; width:60px; object-fit:cover; border-radius:4px; cursor:pointer;" onclick="window.openImageViewer(this.src)">';
+                    });
+                    imgsHtml += '</div>';
+                }
+                html += '<div style="margin-bottom:15px; border-bottom:1px solid #eaeaea; padding-bottom:10px;">'
+                    + '<div style="display:flex; justify-content:space-between; align-items:center;">'
+                    + '<strong>' + App.sanitize(r.user_name) + '</strong>'
+                    + '<small style="color:#888;">' + r.date + '</small>'
+                    + '</div>'
+                    + '<div style="color:#FFD700; font-size:0.85rem; margin:4px 0;">' + starsHtml + '</div>'
+                    + '<p style="margin:5px 0; line-height:1.4; color:#444;">' + App.sanitize(r.comment) + '</p>'
+                    + imgsHtml
+                    + '</div>';
+            });
+            container.innerHTML = html;
+        });
+}
+
+function updateStars(val) {
+    document.querySelectorAll('#starRatingContainer i').forEach(function(s) {
+        var r = parseInt(s.getAttribute('data-rating'));
+        s.className = r <= val ? 'fas fa-star' : 'far fa-star';
+    });
+}
+document.querySelectorAll('#starRatingContainer i').forEach(function(star) {
+    star.addEventListener('click', function() {
+        var val = parseInt(this.getAttribute('data-rating'));
+        document.getElementById('reviewRating').value = val;
+        updateStars(val);
+    });
+});
+
+var reviewForm = document.getElementById('reviewForm');
+if (reviewForm) {
+    reviewForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        var submitBtn = document.getElementById('submitReviewBtn');
+        submitBtn.disabled = true;
+        
+        var formData = new FormData();
+        formData.append('place_id', currentPlaceId);
+        formData.append('rating', document.getElementById('reviewRating').value);
+        formData.append('comment', document.getElementById('reviewComment').value);
+        
+        var files = document.getElementById('reviewImages').files;
+        for (var i = 0; i < files.length; i++) {
+            formData.append('images[]', files[i]);
+        }
+        
+        fetch(API_BASE + 'api/reviews.php', {
+            method: 'POST',
+            credentials: 'same-origin',
+            body: formData
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            submitBtn.disabled = false;
+            if (data.success) {
+                reviewForm.reset();
+                document.getElementById('reviewRating').value = '5';
+                updateStars(5);
+                loadReviews(currentPlaceId);
+            } else {
+                alert(data.message);
+            }
+        })
+        .catch(function() {
+            submitBtn.disabled = false;
+            alert(isArabic ? 'حدث خطأ.' : 'An error occurred.');
+        });
+    });
+}
+
+window.openImageViewer = function(src) {
+    var viewer = document.getElementById('globalImageViewer');
+    if (!viewer) {
+        viewer = document.createElement('div');
+        viewer.id = 'globalImageViewer';
+        viewer.style.position = 'fixed';
+        viewer.style.top = '0';
+        viewer.style.left = '0';
+        viewer.style.width = '100vw';
+        viewer.style.height = '100vh';
+        viewer.style.backgroundColor = 'rgba(0,0,0,0.9)';
+        viewer.style.zIndex = '999999';
+        viewer.style.display = 'flex';
+        viewer.style.alignItems = 'center';
+        viewer.style.justifyContent = 'center';
+        viewer.style.overflow = 'hidden';
+        
+        var img = document.createElement('img');
+        img.id = 'globalImageViewerImg';
+        img.style.maxWidth = '90%';
+        img.style.maxHeight = '90%';
+        img.style.boxShadow = '0 0 20px rgba(0,0,0,0.5)';
+        img.style.borderRadius = '8px';
+        img.style.objectFit = 'contain';
+        img.style.cursor = 'grab';
+        img.style.transition = 'transform 0.1s ease-out';
+        img.style.transformOrigin = 'center center';
+        // Prevent default drag ghost image
+        img.ondragstart = function() { return false; };
+        viewer.appendChild(img);
+        
+        var controls = document.createElement('div');
+        controls.style.position = 'absolute';
+        controls.style.bottom = '20px';
+        controls.style.left = '50%';
+        controls.style.transform = 'translateX(-50%)';
+        controls.style.color = '#fff';
+        controls.style.background = 'rgba(0,0,0,0.6)';
+        controls.style.padding = '8px 16px';
+        controls.style.borderRadius = '20px';
+        controls.style.fontSize = '0.85rem';
+        controls.style.pointerEvents = 'none';
+        controls.innerHTML = '<i class="fas fa-search-plus"></i> Scroll to zoom &nbsp;&bull;&nbsp; <i class="fas fa-arrows-alt"></i> Drag to pan';
+        viewer.appendChild(controls);
+
+        var closeBtn = document.createElement('div');
+        closeBtn.innerHTML = '&times;';
+        closeBtn.style.position = 'absolute';
+        closeBtn.style.top = '20px';
+        closeBtn.style.right = '30px';
+        closeBtn.style.color = '#fff';
+        closeBtn.style.fontSize = '40px';
+        closeBtn.style.fontWeight = 'bold';
+        closeBtn.style.cursor = 'pointer';
+        closeBtn.style.zIndex = '10';
+        viewer.appendChild(closeBtn);
+        
+        var scale = 1, isDragging = false, startX, startY, translateX = 0, translateY = 0;
+        
+        var updateTransform = function() {
+            img.style.transform = 'translate(' + translateX + 'px, ' + translateY + 'px) scale(' + scale + ')';
+        };
+        
+        viewer.addEventListener('wheel', function(e) {
+            e.preventDefault();
+            scale += e.deltaY * -0.002;
+            scale = Math.min(Math.max(0.5, scale), 5); // Limit zoom
+            updateTransform();
+        });
+        
+        img.addEventListener('pointerdown', function(e) {
+            isDragging = true;
+            img.style.cursor = 'grabbing';
+            img.style.transition = 'none';
+            startX = e.clientX - translateX;
+            startY = e.clientY - translateY;
+            e.preventDefault();
+        });
+        
+        window.addEventListener('pointermove', function(e) {
+            if (!isDragging) return;
+            translateX = e.clientX - startX;
+            translateY = e.clientY - startY;
+            updateTransform();
+        });
+        
+        window.addEventListener('pointerup', function() {
+            if (isDragging) {
+                isDragging = false;
+                img.style.cursor = 'grab';
+                img.style.transition = 'transform 0.1s ease-out';
+            }
+        });
+        
+        closeBtn.addEventListener('click', function() {
+            viewer.style.display = 'none';
+        });
+        
+        viewer.addEventListener('click', function(e) {
+            if (e.target === viewer) viewer.style.display = 'none';
+        });
+        
+        document.body.appendChild(viewer);
+        
+        viewer.resetZoom = function() {
+            scale = 1; translateX = 0; translateY = 0;
+            img.style.transition = 'transform 0.2s ease-out';
+            updateTransform();
+        };
+    }
+    
+    document.getElementById('globalImageViewerImg').src = src;
+    viewer.style.display = 'flex';
+    viewer.resetZoom();
+};
